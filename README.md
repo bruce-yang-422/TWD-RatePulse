@@ -13,7 +13,14 @@
     <img src="https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
     <img src="https://img.shields.io/badge/Naive%20UI-On--Demand-18A058?style=flat-square" alt="Naive UI" />
     <img src="https://img.shields.io/badge/Vite-6%20%2B%20CRXJS-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite + CRXJS" />
-    <img src="https://img.shields.io/badge/Version-1.0.0-1D4ED8?style=flat-square" alt="Version 1.0.0" />
+    <a href="https://github.com/bruce-yang-422/TWD-RatePulse/releases/tag/v1.0.0">
+      <img src="https://img.shields.io/badge/Release-v1.0.0-1D4ED8?style=flat-square&logo=github" alt="Release v1.0.0" />
+    </a>
+  </p>
+  <p>
+    <a href="https://github.com/bruce-yang-422/TWD-RatePulse/releases/download/v1.0.0/twd-rate-pulse-v1.0.0.zip">
+      <img src="https://img.shields.io/badge/下載最新版-twd--rate--pulse--v1.0.0.zip-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white" alt="下載 twd-rate-pulse-v1.0.0.zip" />
+    </a>
   </p>
 </div>
 
@@ -119,15 +126,24 @@ twd_rate_pulse/
 
 ## 快速開始
 
-### 環境需求
+### 方式一：直接下載安裝（推薦一般使用者，免安裝開發環境）
 
+1. 點擊下載最新版壓縮檔：**[twd-rate-pulse-v1.0.0.zip](https://github.com/bruce-yang-422/TWD-RatePulse/releases/download/v1.0.0/twd-rate-pulse-v1.0.0.zip)**（或前往 [GitHub Releases v1.0.0](https://github.com/bruce-yang-422/TWD-RatePulse/releases/tag/v1.0.0) 查看完整版本說明）。
+2. 將 ZIP 解壓縮至任意固定資料夾（確認解壓縮後根目錄內直接包含 `manifest.json`）。
+3. 開啟 Google Chrome（或 Edge／Brave／Arc）前往 `chrome://extensions/`（Edge 為 `edge://extensions/`）。
+4. 開啟右上角 **「開發人員模式」**，點擊 **「載入未封裝項目」** 並選擇剛解壓縮的資料夾。
+5. 將 **台幣匯率通｜TWD RatePulse** 釘選（Pin）至瀏覽器工具列，點擊圖示即可開始使用；點擊彈窗右上角 `⚙` 可開啟偏好設定分頁。
+
+### 方式二：開發者本地建置
+
+#### 環境需求
 - Node.js `>= 20`（建議 v22 LTS）
-- Google Chrome 或相容 Chromium 核心瀏覽器（Edge、Brave、Arc 等）
-
-### 本地安裝與建置
+- Google Chrome 或相容 Chromium 核心瀏覽器
 
 ```bash
-# 1. 安裝相依套件
+# 1. 複製專案並安裝相依套件
+git clone https://github.com/bruce-yang-422/TWD-RatePulse.git
+cd TWD-RatePulse
 npm install
 
 # 2. 開發模式（支援 HMR，即時輸出至 dist/）
@@ -140,12 +156,7 @@ npm run build
 npm run release
 ```
 
-### 在 Chrome 載入測試
-
-1. 開啟 Chrome 瀏覽器並前往 `chrome://extensions/`。
-2. 開啟右上角 **「開發人員模式」**。
-3. 點擊 **「載入未封裝項目」**，選擇本專案編譯後的 `dist/` 資料夾（或解壓縮 `releases/twd-rate-pulse-v1.0.0.zip` 後選擇該資料夾）。
-4. 將 **台幣匯率通｜TWD RatePulse** 釘選（Pin）至瀏覽器工具列，點擊圖示即可使用；點擊彈窗右上角 `⚙` 可開啟偏好設定分頁。
+編譯完成後，於 `chrome://extensions/` 啟用開發人員模式並點擊 **「載入未封裝項目」** 選擇專案內的 `dist/` 資料夾即可載入測試。
 
 ---
 
