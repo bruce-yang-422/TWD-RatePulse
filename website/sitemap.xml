@@ -4,10 +4,10 @@
   xmlns:xhtml="http://www.w3.org/1999/xhtml"
 >
   <url>
-    <loc>https://bruce-yang-422.github.io/TWD-RatePulse/</loc>
-    <xhtml:link rel="alternate" hreflang="zh-Hant-TW" href="https://bruce-yang-422.github.io/TWD-RatePulse/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://bruce-yang-422.github.io/TWD-RatePulse/?lang=en" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bruce-yang-422.github.io/TWD-RatePulse/" />
+    <loc>https://fxrate.stack-base.com/</loc>
+    <xhtml:link rel="alternate" hreflang="zh-Hant-TW" href="https://fxrate.stack-base.com/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://fxrate.stack-base.com/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fxrate.stack-base.com/" />
     <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>

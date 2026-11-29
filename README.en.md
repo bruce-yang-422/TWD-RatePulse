@@ -21,8 +21,8 @@
     </a>
   </p>
   <p>
-    <a href="https://bruce-yang-422.github.io/TWD-RatePulse/">
-      <img src="https://img.shields.io/badge/Live%20Website%20%26%20Demo-GitHub%20Pages-059669?style=for-the-badge&logo=githubpages&logoColor=white" alt="Open Live Website and Interactive Demo" />
+    <a href="https://fxrate.stack-base.com/">
+      <img src="https://img.shields.io/badge/Live%20Website%20%26%20Demo-fxrate.stack--base.com-059669?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Live Website fxrate.stack-base.com" />
     </a>
     &nbsp;
     <a href="https://github.com/bruce-yang-422/TWD-RatePulse/releases/download/v1.0.0/twd-rate-pulse-v1.0.0.zip">
