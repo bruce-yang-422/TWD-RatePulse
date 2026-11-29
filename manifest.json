@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "台幣匯率通｜TWD RatePulse",
+  "version": "1.0.0",
+  "description": "結合台灣銀行即時即期/現金牌告與中央銀行一年期歷史趨勢的台幣匯率換算小工具（TWD ⇄ 外幣）",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://rate.bot.com.tw/*",
+    "https://cpx.cbc.gov.tw/*",
+    "https://open.er-api.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background.ts",
+    "type": "module"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "台幣匯率通｜TWD RatePulse",
+    "default_popup": "index.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  }
+}
