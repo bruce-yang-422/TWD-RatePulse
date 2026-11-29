@@ -3,18 +3,23 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import type { CbcDailyRecord, TrendPoint, TrendRangeDays } from '../types/exchange'
 import { buildTrendSeries } from '../services/cbcTrendService'
 import { formatRateDisplay } from '../services/botRateService'
+import { formatI18nText, getMessages, type SupportedLocale } from '../i18n'
+import { getTrendInsight, type ResolvedTrendInsight } from '../locales/trendInsight'
 
 const props = defineProps<{
   expanded: boolean
   history: CbcDailyRecord[]
+  baseCurrency: string
   fromCode: string
   toCode: string
   loading: boolean
   lastUpdated: string
+  showTrendInsight: boolean
   showTrend2Y: boolean
   showTrend5Y: boolean
   currencyTabs: Array<{ code: string; name: string }>
   activeSlotIndex: number
+  locale: SupportedLocale
 }>()
 
 const emit = defineEmits<{
@@ -22,23 +27,28 @@ const emit = defineEmits<{
   (e: 'selectSlot', index: number): void
 }>()
 
-const rangeOptions = computed<Array<{ label: string; title: string; days: TrendRangeDays }>>(() => {
-  const list: Array<{ label: string; title: string; days: TrendRangeDays }> = [
-    { label: '30日', title: '近 30 個營業日', days: 30 },
-    { label: '90日', title: '近 90 個營業日', days: 90 },
-    { label: '180日', title: '近 180 個營業日', days: 180 },
-    { label: '1年', title: '近 1 年（約 260 個營業日）', days: 260 },
+const t = computed(() => getMessages(props.locale))
+
+const rangeOptions = computed<Array<{ label: string; days: TrendRangeDays }>>(() => {
+  const list: Array<{ label: string; days: TrendRangeDays }> = [
+    { label: t.value.range30D, days: 30 },
+    { label: t.value.range90D, days: 90 },
+    { label: t.value.range180D, days: 180 },
+    { label: t.value.range1Y, days: 260 },
   ]
   if (props.showTrend2Y) {
-    list.push({ label: '2年', title: '近 2 年（約 520 個營業日）', days: 520 })
+    list.push({ label: t.value.range2Y, days: 520 })
   }
   if (props.showTrend5Y) {
-    list.push({ label: '5年', title: '近 5 年（約 1,300 個營業日）', days: 1300 })
+    list.push({ label: t.value.range5Y, days: 1300 })
   }
   return list
 })
 
 const rangeDays = ref<TrendRangeDays>(30)
+const activeRangeLabel = computed(
+  () => rangeOptions.value.find((opt) => opt.days === rangeDays.value)?.label ?? t.value.range30D
+)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const hoveredIndex = ref<number | null>(null)
 
@@ -64,7 +74,7 @@ const stats = computed(() => {
       last: 0,
       changePct: 0,
       positionPct: 50,
-      positionLabel: '持平',
+      positionLabel: t.value.posMid,
       isUp: true,
     }
   }
@@ -82,9 +92,9 @@ const stats = computed(() => {
   const positionPct =
     max > min ? Math.max(0, Math.min(100, Math.round(((last - min) / (max - min)) * 100))) : 50
 
-  let positionLabel = '區間中段'
-  if (positionPct <= 25) positionLabel = '相對低點'
-  else if (positionPct >= 75) positionLabel = '相對高點'
+  let positionLabel = t.value.posMid
+  if (positionPct <= 25) positionLabel = t.value.posLow
+  else if (positionPct >= 75) positionLabel = t.value.posHigh
 
   return {
     min,
@@ -112,13 +122,69 @@ const hoveredPoint = computed<TrendPoint | null>(() => {
   return activePoints.value[hoveredIndex.value] ?? null
 })
 
-// 360px 寬度視窗內之 Canvas 邏輯尺寸（確保 1~2 種貨幣展開後總高 < 600px 無卷軸）
+/**
+ * 固定基於「1 [使用者基準貨幣] 兌 [目標貨幣]」之區間相對位置（positionPct）計算匯率時機解讀：
+ * - 正向（基準貨幣 ➔ 目標貨幣）直接沿用 stats.positionPct，不重算陣列；
+ * - 反向（點擊 ⇄ 反轉方向時）仍固定以基準貨幣視角精準判定偏強／震盪／偏弱。
+ */
+const trendInsight = computed<ResolvedTrendInsight | null>(() => {
+  if (!props.showTrendInsight) return null
+
+  const base = (props.baseCurrency || 'TWD').toUpperCase()
+  if (props.fromCode !== base && props.toCode !== base) return null
+  const target = props.fromCode === base ? props.toCode : props.fromCode
+
+  let basePosPct: number
+  if (props.fromCode === base) {
+    if (activePoints.value.length < 2) return null
+    basePosPct = stats.value.positionPct
+  } else {
+    const basePts = buildTrendSeries(props.history, base, target, rangeDays.value)
+    if (basePts.length < 2) return null
+
+    let min = Infinity
+    let max = -Infinity
+    for (const p of basePts) {
+      if (p.rate < min) min = p.rate
+      if (p.rate > max) max = p.rate
+    }
+    const last = basePts[basePts.length - 1].rate
+    basePosPct =
+      max > min ? Math.max(0, Math.min(100, Math.round(((last - min) / (max - min)) * 100))) : 50
+  }
+
+  return getTrendInsight(basePosPct, props.locale, base, target)
+})
+
+const insightCardClass = computed(() => {
+  const state = trendInsight.value?.state
+  if (state === 'strong') {
+    return 'border-rose-200/90 bg-rose-50/90 text-rose-900'
+  }
+  if (state === 'weak') {
+    return 'border-emerald-200/90 bg-emerald-50/90 text-emerald-900'
+  }
+  return 'border-slate-200 bg-slate-50/95 text-slate-700'
+})
+
+const insightBadgeClass = computed(() => {
+  const state = trendInsight.value?.state
+  if (state === 'strong') {
+    return 'bg-rose-500 text-white'
+  }
+  if (state === 'weak') {
+    return 'bg-emerald-600 text-white'
+  }
+  return 'bg-slate-600 text-white'
+})
+
+// 360px 寬度視窗內之 Canvas 邏輯尺寸（保留 30px 時機解讀卡片後，2 貨幣展開仍 < 600px 無卷軸）
 const CANVAS_WIDTH = 332
-const CANVAS_HEIGHT = 104
+const CANVAS_HEIGHT = 96
 const PAD_LEFT = 54
 const PAD_RIGHT = 10
 const PAD_TOP = 8
-const PAD_BOTTOM = 20
+const PAD_BOTTOM = 19
 
 function formatAxisRate(val: number): string {
   if (!Number.isFinite(val)) return ''
@@ -352,15 +418,15 @@ onMounted(() => {
       class="flex w-full cursor-pointer items-center justify-between px-3.5 py-2 text-[13.5px] font-medium text-[#334155] transition-colors hover:bg-[#f1f5f9]"
       @click="emit('toggle')"
     >
-      <span class="flex items-center gap-1.5">
+      <span class="flex min-w-0 items-center gap-1.5">
         <span aria-hidden="true">📈</span>
-        <span>{{ expanded ? '收合匯率走勢' : '展開匯率走勢' }}</span>
-        <span class="text-[12.5px] font-normal text-[#64748b]">
-          (1 {{ fromCode }} 兌 {{ toCode }})
+        <span class="shrink-0">{{ expanded ? t.collapseTrend : t.expandTrend }}</span>
+        <span class="truncate text-[12px] font-normal text-[#64748b]">
+          {{ formatI18nText(t.trendPairLabel, { from: fromCode, to: toCode }) }}
         </span>
       </span>
       <svg
-        class="h-4 w-4 text-[#64748b] transition-transform duration-200"
+        class="h-4 w-4 shrink-0 text-[#64748b] transition-transform duration-200"
         :class="{ 'rotate-180': expanded }"
         viewBox="0 0 24 24"
         fill="none"
@@ -373,17 +439,17 @@ onMounted(() => {
       </svg>
     </button>
 
-    <!-- 展開面板（直接條件渲染，避免 Chrome 彈窗高度動畫期間產生假性垂直卷軸） -->
+    <!-- 展開面板 -->
     <div
       v-if="expanded"
       class="border-t border-[#e2e8f0] bg-white px-3.5 pt-2 pb-2"
     >
-      <!-- 多幣別時：直接於走勢圖頂部提供外幣切換膠囊，一目了然目前檢視哪個貨幣 -->
+      <!-- 多幣別時：頂部外幣切換膠囊 -->
       <div
         v-if="currencyTabs.length > 1"
         class="mb-1.5 flex flex-wrap items-center gap-1.5"
       >
-        <span class="text-[11px] text-[#64748b]">檢視走勢：</span>
+        <span class="text-[11px] text-[#64748b]">{{ t.viewTrendLabel }}</span>
         <button
           v-for="(tab, idx) in currencyTabs"
           :key="`trend-tab-${idx}-${tab.code}`"
@@ -400,24 +466,24 @@ onMounted(() => {
         </button>
       </div>
 
-      <!-- 第 1 列：Hover 單日精確讀數 或 漲跌幅 + 市場中間價說明 -->
-      <div class="mb-1.5 flex items-center justify-between gap-2 text-[12.5px] tabular-nums">
-        <div class="min-w-0 font-medium">
+      <!-- 第 1 列：Hover 讀數 或 漲跌幅 + 中間價說明 -->
+      <div class="mb-1.5 flex items-center justify-between gap-2 text-[12px] tabular-nums">
+        <div class="min-w-0 truncate font-medium">
           <template v-if="hoveredPoint">
             <span class="text-[#0f172a]">
-              {{ hoveredPoint.date }}：{{ formatRateDisplay(hoveredPoint.rate) }}
+              {{ hoveredPoint.date }}: {{ formatRateDisplay(hoveredPoint.rate) }}
             </span>
           </template>
           <template v-else-if="activePoints.length > 0">
             <span :style="{ color: trendColor }">
               {{ stats.changePct >= 0 ? '+' : '' }}{{ stats.changePct.toFixed(2) }}%
             </span>
-            <span class="ml-1 text-[11.5px] font-normal text-[#64748b]">
-              央行日匯率（中間價走勢）
+            <span class="ml-1 text-[11px] font-normal text-[#64748b]">
+              {{ t.cbcMidRateSubtitle }}
             </span>
           </template>
           <template v-else>
-            <span class="text-[#64748b]">央行日匯率（中間價走勢）</span>
+            <span class="text-[#64748b]">{{ t.cbcMidRateSubtitle }}</span>
           </template>
         </div>
         <span v-if="lastUpdated" class="shrink-0 text-[11px] text-[#94a3b8]">
@@ -425,13 +491,12 @@ onMounted(() => {
         </span>
       </div>
 
-      <!-- 第 2 列：區間切換膠囊（30日 / 90日 / 180日 / 1年 / 可選 2年 / 5年） -->
+      <!-- 第 2 列：區間切換膠囊 -->
       <div class="mb-1.5 flex items-center justify-between rounded-md bg-[#f1f5f9] p-0.5 text-[11.5px]">
         <button
           v-for="opt in rangeOptions"
           :key="opt.days"
           type="button"
-          :title="opt.title"
           class="flex-1 cursor-pointer rounded py-0.5 text-center font-medium transition-colors"
           :class="
             rangeDays === opt.days
@@ -444,39 +509,39 @@ onMounted(() => {
         </button>
       </div>
 
-      <!-- 載入中 / 央行無此幣別提示 -->
+      <!-- 載入中 / 無歷史資料提示 -->
       <div
         v-if="loading && activePoints.length === 0"
-        class="flex h-[120px] items-center justify-center text-[12.5px] text-[#64748b]"
+        class="flex h-[120px] items-center justify-center text-[12px] text-[#64748b]"
       >
-        正在載入中央銀行歷史走勢...
+        {{ t.loadingHistory }}
       </div>
 
       <div
         v-else-if="activePoints.length === 0"
-        class="flex h-[108px] flex-col items-center justify-center rounded-md bg-slate-50 px-3 text-center text-[12.5px] text-[#64748b]"
+        class="flex h-[108px] flex-col items-center justify-center rounded-md bg-slate-50 px-3 text-center text-[12px] text-[#64748b]"
       >
-        <p>中央銀行統計資料庫暫無 {{ fromCode }}/{{ toCode }} 日歷史資料</p>
-        <p class="mt-1 text-[11.5px] text-[#94a3b8]">
-          （支援 USD、JPY、EUR、KRW、CNY、GBP、AUD、VND 等 16 種主要貿易通貨）
+        <p>{{ formatI18nText(t.noHistoryTitle, { from: fromCode, to: toCode }) }}</p>
+        <p class="mt-1 text-[11px] text-[#94a3b8]">
+          {{ t.noHistoryDesc }}
         </p>
       </div>
 
       <!-- 走勢內容：區間高低點 + 相對位置條 + Canvas -->
       <template v-else>
         <div class="mb-1 flex items-center justify-between gap-2 text-[11.5px] text-[#64748b] tabular-nums">
-          <div class="flex items-center gap-2.5">
-            <span>高：<strong class="font-semibold text-[#334155]">{{ formatRateDisplay(stats.max) }}</strong></span>
-            <span>低：<strong class="font-semibold text-[#334155]">{{ formatRateDisplay(stats.min) }}</strong></span>
+          <div class="flex items-center gap-2">
+            <span>{{ t.highLabel }}<strong class="font-semibold text-[#334155]">{{ formatRateDisplay(stats.max) }}</strong></span>
+            <span>{{ t.lowLabel }}<strong class="font-semibold text-[#334155]">{{ formatRateDisplay(stats.min) }}</strong></span>
           </div>
-          <span class="font-medium text-[#475569]">
-            區間 {{ stats.positionPct }}%（{{ stats.positionLabel }}）
+          <span class="truncate font-medium text-[#475569]">
+            {{ formatI18nText(t.rangePosText, { pct: stats.positionPct, label: stats.positionLabel }) }}
           </span>
         </div>
 
         <!-- 目前匯率在區間中的相對位置進度條 -->
         <div class="mb-1 flex items-center gap-1.5">
-          <span class="text-[11px] text-[#94a3b8]">低</span>
+          <span class="text-[10.5px] text-[#94a3b8]">{{ t.barLow }}</span>
           <div class="relative h-1.5 flex-1 rounded-full bg-slate-100">
             <div
               class="h-full rounded-full transition-all duration-300"
@@ -494,7 +559,7 @@ onMounted(() => {
               }"
             />
           </div>
-          <span class="text-[11px] text-[#94a3b8]">高</span>
+          <span class="text-[10.5px] text-[#94a3b8]">{{ t.barHigh }}</span>
         </div>
 
         <div class="relative w-full">
@@ -507,8 +572,28 @@ onMounted(() => {
           />
         </div>
 
-        <p class="mt-0.5 truncate text-[10.5px] leading-tight text-[#94a3b8]">
-          資料來源：中央銀行 BP01D01（銀行間中間價走勢，{{ activePoints.length }} 營業日）
+        <!-- 固定基於 1 [基準貨幣] 兌目標幣區間位置之單行緊湊「匯率時機解讀小卡片」（高 30px） -->
+        <div
+          v-if="trendInsight"
+          class="mt-1 flex h-[30px] items-center gap-1.5 rounded-md border px-2 text-[11px] leading-none"
+          :class="insightCardClass"
+          :title="`${activeRangeLabel} · ${trendInsight.tooltip}`"
+        >
+          <span
+            class="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-semibold leading-none"
+            :class="insightBadgeClass"
+          >
+            {{ activeRangeLabel }} · {{ trendInsight.badge }}
+          </span>
+          <span class="min-w-0 truncate font-medium">
+            {{ trendInsight.consumerTip }}
+            <span class="mx-0.5 opacity-55">·</span>
+            <span class="opacity-85">{{ trendInsight.tradeTip }}</span>
+          </span>
+        </div>
+
+        <p class="mt-1 truncate text-[10.5px] leading-tight text-[#94a3b8]">
+          {{ formatI18nText(t.trendFooterSource, { count: activePoints.length }) }}
         </p>
       </template>
     </div>

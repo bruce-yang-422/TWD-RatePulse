@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "台幣匯率通｜TWD RatePulse",
+  "default_locale": "zh_TW",
+  "name": "__MSG_extName__",
   "version": "1.0.0",
-  "description": "結合台灣銀行即時即期/現金牌告與中央銀行一年期歷史趨勢的台幣匯率換算小工具（TWD ⇄ 外幣）",
+  "description": "__MSG_extDescription__",
   "permissions": [
     "storage"
   ],
@@ -26,7 +27,7 @@
     "open_in_tab": true
   },
   "action": {
-    "default_title": "台幣匯率通｜TWD RatePulse",
+    "default_title": "__MSG_extName__",
     "default_popup": "index.html",
     "default_icon": {
       "16": "icons/icon-16.png",

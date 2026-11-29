@@ -18,7 +18,7 @@ import {
   calcTwdToForeignBuyback,
   formatConvertedNumber,
   getBotRealtimeRates,
-  resolveEffectiveBankRate,
+  resolvePairRate,
 } from './services/botRateService'
 import { getCbcHistoryData } from './services/cbcTrendService'
 import {
@@ -27,6 +27,12 @@ import {
   openOptionsPage,
   subscribeSettingsChanged,
 } from './services/settingsService'
+import {
+  formatI18nText,
+  getLocalizedCurrencyName,
+  getMessages,
+  resolveLocale,
+} from './i18n'
 
 const themeOverrides: GlobalThemeOverrides = {
   common: {
@@ -61,28 +67,29 @@ const activeSource = ref<'twd' | { slotIndex: number }>('twd')
 const includeCardFee = ref(false)
 const isChartExpanded = ref(false)
 
-const currencyNameMap = computed(() => {
-  const map = new Map<string, string>()
-  for (const c of botData.value?.currencies ?? []) {
-    map.set(c.code, c.name)
-  }
-  return map
-})
+const activeLocale = computed(() => resolveLocale(settings.value.locale))
+const t = computed(() => getMessages(activeLocale.value))
+const baseCurrency = computed(() => settings.value.baseCurrency || 'TWD')
 
 const activeForeignCode = computed(
   () => foreignCodes.value[activeSlotIndex.value] ?? foreignCodes.value[0] ?? 'JPY'
 )
 
-const activeForeignName = computed(
-  () => currencyNameMap.value.get(activeForeignCode.value) ?? activeForeignCode.value
+const activeForeignName = computed(() =>
+  getLocalizedCurrencyName(activeForeignCode.value, activeLocale.value)
 )
 
 const tradeSide = computed<TradeSide>(() => (isBuyingForeign.value ? 'sell' : 'buy'))
 
-const resolvedRate = computed(() => {
-  const quote = botData.value?.rates[activeForeignCode.value]
-  return resolveEffectiveBankRate(quote, rateMode.value, tradeSide.value)
-})
+const resolvedRate = computed(() =>
+  resolvePairRate(
+    botData.value?.rates,
+    baseCurrency.value,
+    activeForeignCode.value,
+    rateMode.value,
+    tradeSide.value
+  )
+)
 
 const effectiveFeeRate = computed(() => {
   if (!isBuyingForeign.value || !settings.value.cardFeeEnabled || !includeCardFee.value) {
@@ -94,22 +101,38 @@ const effectiveFeeRate = computed(() => {
 const foreignSlots = computed<ForeignSlotView[]>(() =>
   foreignCodes.value.map((code, idx) => ({
     code,
-    name: currencyNameMap.value.get(code) ?? code,
+    name: getLocalizedCurrencyName(code, activeLocale.value),
     amount: foreignAmounts.value[idx] ?? null,
   }))
 )
 
-const trendFromCode = computed(() => (isBuyingForeign.value ? 'TWD' : activeForeignCode.value))
-const trendToCode = computed(() => (isBuyingForeign.value ? activeForeignCode.value : 'TWD'))
+const botUpdatedTitle = computed(() => {
+  if (!botData.value) return t.value.loadingShort
+  const base = formatI18nText(t.value.botUpdatedTooltip, {
+    date: botData.value.updatedDateText,
+    time: botData.value.updatedTimeText,
+  })
+  return isBotStale.value ? `${base}${t.value.staleCacheTag}` : base
+})
+
+const trendFromCode = computed(() =>
+  isBuyingForeign.value ? baseCurrency.value : activeForeignCode.value
+)
+const trendToCode = computed(() =>
+  isBuyingForeign.value ? activeForeignCode.value : baseCurrency.value
+)
 
 const DEFAULT_TWD_AMOUNT = 1000
 
 const expectedDefaultCodes = computed(() => {
+  const base = baseCurrency.value
   const validFavs = settings.value.favoriteCurrencies.filter((code) => {
-    if (!botData.value) return true
+    if (code === base) return false
+    if (!botData.value || code === 'TWD') return true
     return Boolean(botData.value.rates[code])
   })
-  return validFavs.length > 0 ? validFavs : ['JPY']
+  if (validFavs.length > 0) return validFavs
+  return base === 'JPY' ? ['TWD'] : ['JPY']
 })
 
 const canReset = computed(() => {
@@ -137,7 +160,13 @@ function handleReset() {
 }
 
 function resolveRateForCode(code: string) {
-  return resolveEffectiveBankRate(botData.value?.rates[code], rateMode.value, tradeSide.value)
+  return resolvePairRate(
+    botData.value?.rates,
+    baseCurrency.value,
+    code,
+    rateMode.value,
+    tradeSide.value
+  )
 }
 
 function recalculate() {
@@ -145,10 +174,11 @@ function recalculate() {
 
   const fee = effectiveFeeRate.value
   const nextForeignAmounts = [...foreignAmounts.value]
+  const baseCode = baseCurrency.value
 
   if (isBuyingForeign.value) {
-    // TWD ➔ 1 或多個外幣（套用賣出價＋選用刷卡手續費）
-    let baseTwd = twdAmount.value
+    // 基準幣 ➔ 1 或多個目標幣（套用賣出價＋選用刷卡手續費）
+    let baseAmt = twdAmount.value
 
     if (activeSource.value !== 'twd') {
       const idx = activeSource.value.slotIndex
@@ -162,15 +192,15 @@ function recalculate() {
         return
       }
       if (rate) {
-        baseTwd = formatConvertedNumber(
-          calcForeignToTwdCost(amt, rate.twdPerForeign, fee),
-          'TWD'
+        baseAmt = formatConvertedNumber(
+          calcForeignToTwdCost(amt, rate.basePerTarget, fee),
+          baseCode
         )
-        twdAmount.value = baseTwd
+        twdAmount.value = baseAmt
       }
     }
 
-    if (baseTwd === null) {
+    if (baseAmt === null) {
       foreignAmounts.value = foreignCodes.value.map(() => null)
       return
     }
@@ -185,14 +215,14 @@ function recalculate() {
         return
       }
       nextForeignAmounts[idx] = formatConvertedNumber(
-        calcTwdToForeign(baseTwd as number, rate.twdPerForeign, fee),
+        calcTwdToForeign(baseAmt as number, rate.basePerTarget, fee),
         code
       )
     })
 
     foreignAmounts.value = nextForeignAmounts
   } else {
-    // 外幣 ➔ TWD（銀行回售，套用買入價）
+    // 目標幣 ➔ 基準幣（銀行回售，套用買入價）
     const idx = activeSlotIndex.value
     const code = activeForeignCode.value
     const rate = resolveRateForCode(code)
@@ -205,7 +235,7 @@ function recalculate() {
         return
       }
       nextForeignAmounts[idx] = formatConvertedNumber(
-        calcTwdToForeignBuyback(twdAmount.value, rate.twdPerForeign),
+        calcTwdToForeignBuyback(twdAmount.value, rate.basePerTarget),
         code
       )
       foreignAmounts.value = nextForeignAmounts
@@ -216,8 +246,8 @@ function recalculate() {
         return
       }
       twdAmount.value = formatConvertedNumber(
-        calcForeignToTwdBuyback(fxAmt, rate.twdPerForeign),
-        'TWD'
+        calcForeignToTwdBuyback(fxAmt, rate.basePerTarget),
+        baseCode
       )
     }
   }
@@ -229,11 +259,13 @@ function applySettings(next: UserSettings, syncSlots: boolean) {
   isChartExpanded.value = next.trendDefaultExpanded
 
   if (syncSlots) {
+    const base = next.baseCurrency || 'TWD'
     const validFavs = next.favoriteCurrencies.filter((code) => {
-      if (!botData.value) return true
+      if (code === base) return false
+      if (!botData.value || code === 'TWD') return true
       return Boolean(botData.value.rates[code])
     })
-    const finalCodes = validFavs.length > 0 ? validFavs : ['JPY']
+    const finalCodes = validFavs.length > 0 ? validFavs : [base === 'JPY' ? 'TWD' : 'JPY']
     foreignCodes.value = [...finalCodes]
     foreignAmounts.value = finalCodes.map(() => null)
     activeSlotIndex.value = 0
@@ -308,8 +340,8 @@ function handleMoveSlot(payload: { index: number; delta: -1 | 1 }) {
 
 function handleSlotCurrencyChange(payload: { index: number; code: string }) {
   const { index, code } = payload
-  if (code === 'TWD') {
-    // 單幣別模式下，將外幣欄選為 TWD 時直接反轉方向（台幣錨定防呆）
+  if (code === baseCurrency.value) {
+    // 單幣別模式下，將目標欄選為基準幣時直接反轉方向
     handleSwap()
     return
   }
@@ -317,7 +349,6 @@ function handleSlotCurrencyChange(payload: { index: number; code: string }) {
   const nextCodes = [...foreignCodes.value]
   const existingIdx = nextCodes.indexOf(code)
   if (existingIdx >= 0 && existingIdx !== index) {
-    // 若使用者選到已在其他列顯示的幣別，直接對調兩列位置避免重複
     const prev = nextCodes[index]
     nextCodes[index] = code
     nextCodes[existingIdx] = prev
@@ -332,8 +363,7 @@ function handleSlotCurrencyChange(payload: { index: number; code: string }) {
 }
 
 function handleTopCurrencyChange(nextCode: string) {
-  if (nextCode === 'TWD') return
-  // TWD ➔ 外幣 時將上列改為外幣：自動切為 外幣 ➔ TWD
+  if (nextCode === baseCurrency.value) return
   const existingIdx = foreignCodes.value.indexOf(nextCode)
   if (existingIdx >= 0) {
     activeSlotIndex.value = existingIdx
@@ -353,8 +383,7 @@ function handleTopCurrencyChange(nextCode: string) {
 }
 
 function handleBottomTwdCurrencyChange(nextCode: string) {
-  if (nextCode === 'TWD') return
-  // 外幣 ➔ TWD 時將下列改為外幣：自動切回 TWD ➔ 外幣
+  if (nextCode === baseCurrency.value) return
   const existingIdx = foreignCodes.value.indexOf(nextCode)
   if (existingIdx >= 0) {
     activeSlotIndex.value = existingIdx
@@ -397,10 +426,18 @@ async function loadBotRates(forceRefresh = false) {
     botData.value = res.data
     isBotStale.value = Boolean(res.isStaleFallback)
 
-    // 確認目前顯示之外幣皆存在於台銀牌告中
-    const validCodes = foreignCodes.value.filter((code) => Boolean(res.data.rates[code]))
+    // 確認目前顯示之目標幣皆存在於牌告（或為 TWD）
+    const base = baseCurrency.value
+    const validCodes = foreignCodes.value.filter(
+      (code) => code !== base && (code === 'TWD' || Boolean(res.data.rates[code]))
+    )
     if (validCodes.length === 0) {
-      const fallback = res.data.rates.JPY ? 'JPY' : (Object.keys(res.data.rates)[0] ?? 'USD')
+      const fallback =
+        base === 'JPY'
+          ? 'TWD'
+          : res.data.rates.JPY
+            ? 'JPY'
+            : (Object.keys(res.data.rates)[0] ?? 'USD')
       foreignCodes.value = [fallback]
       foreignAmounts.value = [null]
       activeSlotIndex.value = 0
@@ -462,14 +499,14 @@ onUnmounted(() => {
         <div class="flex min-w-0 items-center gap-1.5">
           <img
             src="/icons/icon-32.png"
-            alt="台幣匯率通｜TWD RatePulse"
+            :alt="t.brandFull"
             class="h-5 w-5 shrink-0 rounded"
           />
           <span class="shrink-0 text-[13px] font-bold tracking-tight text-[#1e3a8a]">
-            台幣匯率通
+            {{ t.brandShort }}
           </span>
 
-          <!-- 即期(網銀) | 現金(臨櫃) 切換膠囊 -->
+          <!-- 即期 | 現金 切換膠囊 -->
           <div class="flex shrink-0 items-center rounded-full bg-[#f1f5f9] p-0.5 text-[11px]">
             <button
               type="button"
@@ -481,7 +518,7 @@ onUnmounted(() => {
               "
               @click="handleRateModeChange('spot')"
             >
-              即期(網銀)
+              {{ t.modeSpot }}
             </button>
             <button
               type="button"
@@ -493,7 +530,7 @@ onUnmounted(() => {
               "
               @click="handleRateModeChange('cash')"
             >
-              現金(臨櫃)
+              {{ t.modeCash }}
             </button>
           </div>
         </div>
@@ -502,19 +539,15 @@ onUnmounted(() => {
         <div class="flex shrink-0 items-center gap-0.5">
           <span
             class="mr-0.5 text-[11px] text-[#64748b] tabular-nums"
-            :title="
-              botData
-                ? `台灣銀行牌告 ${botData.updatedDateText} ${botData.updatedTimeText}${isBotStale ? '（離線快取）' : ''}`
-                : '載入台灣銀行牌告中'
-            "
+            :title="botUpdatedTitle"
           >
-            {{ botData ? botData.updatedTimeText : '...' }}
+            {{ botData ? botData.updatedTimeText : t.loadingShort }}
           </span>
           <button
             type="button"
             class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[15px] text-[#475569] transition-colors hover:bg-blue-50 hover:text-[#2563eb] disabled:cursor-not-allowed disabled:opacity-40"
             :disabled="botLoading"
-            title="立即重新抓取台灣銀行最新牌告"
+            :title="t.refreshTooltip"
             @click="handleManualRefresh"
           >
             <span class="inline-block leading-none" :class="{ 'animate-spin': botLoading }">↻</span>
@@ -522,7 +555,7 @@ onUnmounted(() => {
           <button
             type="button"
             class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#475569] transition-colors hover:bg-blue-50 hover:text-[#2563eb]"
-            title="開啟偏好設定頁面"
+            :title="t.settingsTooltip"
             @click="openOptionsPage"
           >
             <svg
@@ -555,22 +588,25 @@ onUnmounted(() => {
           class="mt-3"
           @click="loadBotRates(true)"
         >
-          重新抓取台銀牌告
+          {{ t.retryLoadBot }}
         </n-button>
       </div>
 
       <!-- 主介面：固定基準小 UI + 多幣別雙向換算器 + 可展開歷史走勢圖 -->
       <template v-else>
         <FixedTwdBadge
+          :base-code="baseCurrency"
           :foreign-code="activeForeignCode"
           :foreign-name="activeForeignName"
           :resolved-rate="resolvedRate"
           :is-buying-foreign="isBuyingForeign"
           :loading="botLoading"
+          :locale="activeLocale"
         />
 
         <QuickConverter
           :currencies="botData?.currencies ?? []"
+          :base-currency="baseCurrency"
           :is-buying-foreign="isBuyingForeign"
           :twd-amount="twdAmount"
           :foreign-slots="foreignSlots"
@@ -580,6 +616,7 @@ onUnmounted(() => {
           :include-card-fee="includeCardFee"
           :resolved-rate="resolvedRate"
           :can-reset="canReset"
+          :locale="activeLocale"
           @update:twd-amount="handleTwdAmountChange"
           @update:slot-amount="handleSlotAmountChange"
           @update:slot-currency="handleSlotCurrencyChange"
@@ -595,14 +632,17 @@ onUnmounted(() => {
         <TrendSection
           :expanded="isChartExpanded"
           :history="cbcData?.history ?? []"
+          :base-currency="baseCurrency"
           :from-code="trendFromCode"
           :to-code="trendToCode"
           :loading="cbcLoading"
           :last-updated="cbcData?.lastUpdated ?? ''"
+          :show-trend-insight="settings.showTrendInsight"
           :show-trend-2-y="settings.showTrend2Y"
           :show-trend-5-y="settings.showTrend5Y"
           :currency-tabs="foreignSlots.map((s) => ({ code: s.code, name: s.name }))"
           :active-slot-index="activeSlotIndex"
+          :locale="activeLocale"
           @toggle="isChartExpanded = !isChartExpanded"
           @select-slot="handleSelectSlot"
         />

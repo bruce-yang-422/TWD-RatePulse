@@ -12,6 +12,11 @@ import {
   CURRENCY_CATALOG,
   CURRENCY_META_MAP,
 } from '../constants/currencies'
+import {
+  getLocalizedCurrencyName,
+  getMessages,
+  type SupportedLocale,
+} from '../i18n'
 import { extensionFetchText } from './extensionFetch'
 
 export const BOT_CSV_URL = 'https://rate.bot.com.tw/xrt/flcsv/0/day'
@@ -309,7 +314,9 @@ export async function getBotRealtimeRates(forceRefresh = false): Promise<BotRate
 }
 
 /**
- * 依牌告模式（即期/現金）與買賣方向解析實際匯率，若所選模式無報價則自動備援切換
+ * 依牌告模式（即期/現金）與買賣方向解析「基準貨幣 ↔ 目標貨幣」實際匯率：
+ * - 當基準貨幣為 TWD（預設）：直接套用台灣銀行買賣牌告（或延伸幣別國際參考價）
+ * - 當基準貨幣為其他外幣（例如 USD ➔ JPY）：透過對 TWD 基準交叉換算
  */
 export function resolveEffectiveBankRate(
   quote: BotCurrencyRate | undefined,
@@ -322,6 +329,8 @@ export function resolveEffectiveBankRate(
     const value = quote.spotSell ?? quote.spotBuy
     if (value === null || value <= 0) return null
     return {
+      basePerTarget: value,
+      targetPerBase: 1 / value,
       twdPerForeign: value,
       foreignPerTwd: 1 / value,
       appliedMode: 'spot',
@@ -380,6 +389,8 @@ export function resolveEffectiveBankRate(
   const sideLabel = side === 'sell' ? '賣出' : '買入'
 
   return {
+    basePerTarget: value,
+    targetPerBase: 1 / value,
     twdPerForeign: value,
     foreignPerTwd: 1 / value,
     appliedMode,
@@ -387,6 +398,72 @@ export function resolveEffectiveBankRate(
     source: 'bot',
     usedFallback,
     label: `${modeLabel}${sideLabel}`,
+  }
+}
+
+/** 解析任意「基準貨幣 baseCode ↔ 目標貨幣 targetCode」的有效匯率 */
+export function resolvePairRate(
+  rates: Record<string, BotCurrencyRate> | undefined,
+  baseCode: string,
+  targetCode: string,
+  preferredMode: RateMode,
+  side: TradeSide
+): ResolvedBankRate | null {
+  if (!rates || !baseCode || !targetCode) return null
+  if (baseCode === targetCode) {
+    return {
+      basePerTarget: 1,
+      targetPerBase: 1,
+      twdPerForeign: 1,
+      foreignPerTwd: 1,
+      appliedMode: preferredMode,
+      appliedSide: side,
+      source: 'reference',
+      usedFallback: false,
+      label: '1:1',
+    }
+  }
+
+  if (baseCode === 'TWD') {
+    return resolveEffectiveBankRate(rates[targetCode], preferredMode, side)
+  }
+
+  // 若目標貨幣為 TWD（例如 base=USD, target=TWD），反向取 base 對 TWD 的對立側牌告
+  if (targetCode === 'TWD') {
+    const oppositeSide: TradeSide = side === 'sell' ? 'buy' : 'sell'
+    const baseVsTwd = resolveEffectiveBankRate(rates[baseCode], preferredMode, oppositeSide)
+    if (!baseVsTwd || baseVsTwd.twdPerForeign <= 0) return null
+    const basePerTarget = 1 / baseVsTwd.twdPerForeign
+    return {
+      basePerTarget,
+      targetPerBase: baseVsTwd.twdPerForeign,
+      twdPerForeign: basePerTarget,
+      foreignPerTwd: baseVsTwd.twdPerForeign,
+      appliedMode: baseVsTwd.appliedMode,
+      appliedSide: oppositeSide,
+      source: baseVsTwd.source,
+      usedFallback: baseVsTwd.usedFallback,
+      label: baseVsTwd.label,
+    }
+  }
+
+  // 非 TWD 對非 TWD（例如 base=USD, target=JPY）：以對 TWD 匯率進行交叉換算
+  const baseMid = resolveEffectiveBankRate(rates[baseCode], preferredMode, 'buy')
+  const targetMid = resolveEffectiveBankRate(rates[targetCode], preferredMode, 'sell')
+  if (!baseMid || !targetMid || baseMid.twdPerForeign <= 0 || targetMid.twdPerForeign <= 0) {
+    return null
+  }
+  const basePerTarget = targetMid.twdPerForeign / baseMid.twdPerForeign
+  return {
+    basePerTarget,
+    targetPerBase: 1 / basePerTarget,
+    twdPerForeign: basePerTarget,
+    foreignPerTwd: 1 / basePerTarget,
+    appliedMode: preferredMode,
+    appliedSide: side,
+    source: 'reference',
+    usedFallback: baseMid.usedFallback || targetMid.usedFallback,
+    label: '交叉參考價',
   }
 }
 
@@ -487,9 +564,9 @@ export function parseInputAmount(input: string): number | null {
   return Number.NaN
 }
 
-/** 匯出內建全部 23 種外幣靜態清單（供後台設定頁使用） */
-export function getAllSupportedForeignCurrencies(): CurrencyOption[] {
-  return CURRENCY_CATALOG.filter((c) => c.code !== 'TWD').map((c) => ({
+/** 匯出內建全部 24 種貨幣靜態清單（供後台設定頁基準貨幣與關注貨幣選用） */
+export function getAllSupportedCurrencies(): CurrencyOption[] {
+  return CURRENCY_CATALOG.map((c) => ({
     code: c.code,
     name: c.name,
     symbol: c.symbol,
@@ -497,19 +574,35 @@ export function getAllSupportedForeignCurrencies(): CurrencyOption[] {
   }))
 }
 
-const TIER_GROUP_LABELS: Record<1 | 2 | 3, string> = {
-  1: '★ 第一級：核心常用貨幣',
-  2: '第二級：旅遊及投資常用貨幣',
-  3: '第三級：延伸支援貨幣',
+/** 匯出內建全部 23 種非台幣貨幣靜態清單（相容保留） */
+export function getAllSupportedForeignCurrencies(): CurrencyOption[] {
+  return getAllSupportedCurrencies().filter((c) => c.code !== 'TWD')
 }
 
-/** 建立 Naive UI 三級分組下拉選單（含貨幣符號與中文/代碼） */
+/** 建立 Naive UI 三級分組下拉選單（依當前語系顯示分組名稱與貨幣名稱） */
 export function buildGroupedCurrencyOptions(
   currencies: CurrencyOption[],
-  options: { includeTwd?: boolean; labelStyle?: 'space' | 'paren' } = {}
+  options: {
+    includeTwd?: boolean
+    excludeCode?: string
+    labelStyle?: 'space' | 'paren'
+    locale?: SupportedLocale
+  } = {}
 ): SelectGroupOption[] {
-  const { includeTwd = true, labelStyle = 'space' } = options
-  const filtered = (includeTwd ? currencies : currencies.filter((c) => c.code !== 'TWD'))
+  const { includeTwd = true, excludeCode, labelStyle = 'space', locale = 'zh-TW' } = options
+  const msg = getMessages(locale)
+  const tierLabels: Record<1 | 2 | 3, string> = {
+    1: msg.tier1Label,
+    2: msg.tier2Label,
+    3: msg.tier3Label,
+  }
+
+  const filtered = currencies
+    .filter((c) => {
+      if (!includeTwd && c.code === 'TWD') return false
+      if (excludeCode && c.code === excludeCode) return false
+      return true
+    })
     .slice()
     .sort((a, b) => {
       const oa = getCurrencyOrder(a.code)
@@ -521,10 +614,11 @@ export function buildGroupedCurrencyOptions(
   const formatLabel = (c: CurrencyOption) => {
     const meta = CURRENCY_META_MAP.get(c.code)
     const sym = meta?.symbol ?? c.symbol
+    const displayName = getLocalizedCurrencyName(c.code, locale)
     if (labelStyle === 'paren') {
-      return `${c.name} ${sym} (${c.code})`
+      return `${displayName} ${sym} (${c.code})`
     }
-    return `${c.name} ${c.code}`
+    return `${displayName} ${c.code}`
   }
 
   const groups: SelectGroupOption[] = []
@@ -545,7 +639,7 @@ export function buildGroupedCurrencyOptions(
       groups.push({
         type: 'group',
         key: `tier-${tier}`,
-        label: TIER_GROUP_LABELS[tier],
+        label: tierLabels[tier],
         children: items,
       })
     }

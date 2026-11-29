@@ -9,7 +9,7 @@ import {
 } from './constants/currencies'
 import {
   buildGroupedCurrencyOptions,
-  getAllSupportedForeignCurrencies,
+  getAllSupportedCurrencies,
 } from './services/botRateService'
 import {
   DEFAULT_SETTINGS,
@@ -18,6 +18,15 @@ import {
   loadSettings,
   saveSettings,
 } from './services/settingsService'
+import {
+  LOCALE_OPTIONS,
+  formatI18nText,
+  getLocaleMeta,
+  getLocalizedCurrencyName,
+  getMessages,
+  resolveLocale,
+  type LocaleSetting,
+} from './i18n'
 
 const themeOverrides: GlobalThemeOverrides = {
   common: {
@@ -28,22 +37,72 @@ const themeOverrides: GlobalThemeOverrides = {
   },
 }
 
-const POPULAR_CODES = POPULAR_FOREIGN_QUICK_CODES
-
-const allForeignCurrencies = getAllSupportedForeignCurrencies()
-const currencyNameMap = new Map(allForeignCurrencies.map((c) => [c.code, c.name]))
-const currencySymbolMap = new Map(allForeignCurrencies.map((c) => [c.code, c.symbol]))
-
-const currencySelectOptions = computed<SelectGroupOption[]>(() =>
-  buildGroupedCurrencyOptions(allForeignCurrencies, { includeTwd: false, labelStyle: 'paren' })
-)
+const allSupportedCurrencies = getAllSupportedCurrencies()
+const currencySymbolMap = new Map(allSupportedCurrencies.map((c) => [c.code, c.symbol]))
 
 const settings = ref<UserSettings>({
   ...DEFAULT_SETTINGS,
   favoriteCurrencies: [...DEFAULT_SETTINGS.favoriteCurrencies],
 })
+
+const activeLocale = computed(() => resolveLocale(settings.value.locale))
+const t = computed(() => getMessages(activeLocale.value))
+
+const baseCurrencyOptions = computed<SelectGroupOption[]>(() =>
+  buildGroupedCurrencyOptions(allSupportedCurrencies, {
+    includeTwd: true,
+    labelStyle: 'paren',
+    locale: activeLocale.value,
+  })
+)
+
+const currencySelectOptions = computed<SelectGroupOption[]>(() =>
+  buildGroupedCurrencyOptions(allSupportedCurrencies, {
+    includeTwd: true,
+    excludeCode: settings.value.baseCurrency,
+    labelStyle: 'paren',
+    locale: activeLocale.value,
+  })
+)
+
+const quickPickCodes = computed(() => {
+  const base = settings.value.baseCurrency
+  const pool =
+    base === 'TWD'
+      ? POPULAR_FOREIGN_QUICK_CODES
+      : ['TWD', ...POPULAR_FOREIGN_QUICK_CODES.filter((c) => c !== base)]
+  return pool.slice(0, 8)
+})
+
+const languageSelectOptions = computed<Array<SelectOption | SelectGroupOption>>(() => [
+  {
+    label: t.value.langAutoOption,
+    value: 'auto',
+  },
+  {
+    type: 'group',
+    key: 'lang-tier-1',
+    label: t.value.langTier1Group,
+    children: LOCALE_OPTIONS.filter((o) => o.tier === 1).map((o) => ({
+      label: `${o.nativeLabel} (${o.code})`,
+      value: o.code,
+    })),
+  },
+  {
+    type: 'group',
+    key: 'lang-tier-2',
+    label: t.value.langTier2Group,
+    children: LOCALE_OPTIONS.filter((o) => o.tier === 2).map((o) => ({
+      label: `${o.nativeLabel} (${o.code})`,
+      value: o.code,
+    })),
+  },
+])
+
 const savedNotice = ref(false)
 const limitNotice = ref(false)
+/** 當使用者切換至某語系且其對應常用目標貨幣尚未排在第 1 位時，顯示貼心一鍵切換提示 */
+const suggestedHomeCurrency = ref<{ primary: string; alt?: string } | null>(null)
 let noticeTimer: ReturnType<typeof setTimeout> | null = null
 
 function showSavedNotice() {
@@ -60,16 +119,71 @@ async function persist(next: UserSettings) {
   showSavedNotice()
 }
 
+function getDisplayName(code: string): string {
+  return getLocalizedCurrencyName(code, activeLocale.value)
+}
+
 function filterCurrency(pattern: string, option: SelectOption): boolean {
   const code = String(option.value ?? '')
-  if (matchCurrencyKeyword(code, pattern)) return true
+  if (matchCurrencyKeyword(code, pattern, activeLocale.value)) return true
   const kw = pattern.trim().toLowerCase()
   return String(option.label ?? '').toLowerCase().includes(kw)
 }
 
 function getCurrencyTitle(code: string): string {
   const meta = CURRENCY_META_MAP.get(code)
-  return meta ? `${meta.name} (${meta.englishName})` : code
+  const localName = getDisplayName(code)
+  return meta ? `${localName} (${meta.englishName})` : code
+}
+
+async function handleLocaleChange(nextLocale: LocaleSetting) {
+  await persist({
+    ...settings.value,
+    locale: nextLocale,
+  })
+
+  const resolved = resolveLocale(nextLocale)
+  const meta = getLocaleMeta(resolved)
+  if (
+    meta &&
+    meta.suggestedCurrency !== settings.value.baseCurrency &&
+    settings.value.favoriteCurrencies[0] !== meta.suggestedCurrency
+  ) {
+    suggestedHomeCurrency.value = {
+      primary: meta.suggestedCurrency,
+      alt:
+        meta.altCurrency && meta.altCurrency !== settings.value.baseCurrency
+          ? meta.altCurrency
+          : undefined,
+    }
+  } else {
+    suggestedHomeCurrency.value = null
+  }
+}
+
+async function handleBaseCurrencyChange(nextBase: string) {
+  if (!nextBase || nextBase === settings.value.baseCurrency) return
+  const prevBase = settings.value.baseCurrency
+  let nextFavorites = settings.value.favoriteCurrencies.filter((c) => c !== nextBase)
+  if (nextFavorites.length === 0) {
+    nextFavorites = [prevBase !== nextBase ? prevBase : 'TWD']
+  }
+  suggestedHomeCurrency.value = null
+  await persist({
+    ...settings.value,
+    baseCurrency: nextBase,
+    favoriteCurrencies: nextFavorites,
+  })
+}
+
+async function applySuggestedCurrency(code: string) {
+  const current = settings.value.favoriteCurrencies.filter((c) => c !== code)
+  const nextList = [code, ...current].slice(0, MAX_FAVORITE_CURRENCIES)
+  suggestedHomeCurrency.value = null
+  await persist({
+    ...settings.value,
+    favoriteCurrencies: nextList,
+  })
 }
 
 function handleFavoritesSelect(values: string[]) {
@@ -148,6 +262,13 @@ function handleTrendDefaultExpandedChange(val: boolean) {
   })
 }
 
+function handleTrendInsightChange(val: boolean) {
+  persist({
+    ...settings.value,
+    showTrendInsight: val,
+  })
+}
+
 function handleTrend2YChange(val: boolean) {
   persist({
     ...settings.value,
@@ -164,10 +285,16 @@ function handleTrend5YChange(val: boolean) {
 
 async function resetDefaults() {
   limitNotice.value = false
+  suggestedHomeCurrency.value = null
   await persist({
     ...DEFAULT_SETTINGS,
     favoriteCurrencies: [...DEFAULT_SETTINGS.favoriteCurrencies],
   })
+}
+
+function getLocalizedFeePreset(value: number, fallbackTitle: string, fallbackDesc: string) {
+  const key = String(value)
+  return t.value.feePresets[key] ?? { title: fallbackTitle, desc: fallbackDesc }
 }
 
 onMounted(async () => {
@@ -177,63 +304,187 @@ onMounted(async () => {
 
 <template>
   <n-config-provider :theme-overrides="themeOverrides">
-    <div class="mx-auto max-w-[680px] px-5 py-8">
+    <div class="mx-auto max-w-[700px] px-5 py-8">
       <!-- 頂部品牌標題列 -->
       <header class="mb-6 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
           <img
             src="/icons/icon-48.png"
-            alt="台幣匯率通｜TWD RatePulse"
+            :alt="t.brandFull"
             class="h-11 w-11 rounded-xl shadow-sm"
           />
           <div>
             <h1 class="text-[22px] font-bold tracking-tight text-[#0f172a]">
-              台幣匯率通｜TWD RatePulse — 偏好設定
+              {{ t.optionsTitle }}
             </h1>
             <p class="mt-0.5 text-[13.5px] text-[#64748b]">
-              自訂常用關注外幣、海外刷卡手續費與長期走勢區間，修改後即時儲存生效
+              {{ t.optionsSubtitle }}
             </p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2.5">
+        <div class="flex shrink-0 items-center gap-2.5">
           <span
             v-if="savedNotice"
             class="rounded-full bg-emerald-50 px-3 py-1 text-[12.5px] font-medium text-emerald-700"
           >
-            ✓ 設定已儲存
+            {{ t.savedBadge }}
           </span>
           <n-button size="medium" secondary @click="resetDefaults">
-            恢復預設值
+            {{ t.resetDefaultsBtn }}
           </n-button>
         </div>
       </header>
 
       <div class="flex flex-col gap-5">
-        <!-- 區塊 1：預設／關注外國貨幣 -->
+        <!-- 區塊 1：顯示語言（8 國語系 + 常用目標貨幣提示） -->
+        <section class="rounded-xl border border-[#e2e8f0] bg-white p-5 shadow-2xs">
+          <h2 class="text-[16.5px] font-semibold text-[#0f172a]">
+            {{ t.secLangTitle }}
+          </h2>
+          <p class="mt-1 text-[13.5px] text-[#64748b]">
+            {{ t.secLangDesc }}
+          </p>
+
+          <!-- Auto 與 8 國語系快速切換按鈕 -->
+          <div class="mt-3.5 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              class="cursor-pointer rounded-full border px-3 py-1 text-[13px] font-medium transition-all"
+              :class="
+                settings.locale === 'auto'
+                  ? 'border-[#2563eb] bg-[#2563eb] text-white shadow-2xs'
+                  : 'border-[#cbd5e1] bg-white text-[#334155] hover:border-[#2563eb] hover:text-[#2563eb]'
+              "
+              @click="handleLocaleChange('auto')"
+            >
+              Auto
+            </button>
+            <button
+              v-for="item in LOCALE_OPTIONS"
+              :key="item.code"
+              type="button"
+              class="cursor-pointer rounded-full border px-3 py-1 text-[13px] font-medium transition-all"
+              :class="
+                settings.locale === item.code
+                  ? 'border-[#2563eb] bg-[#2563eb] text-white shadow-2xs'
+                  : 'border-[#cbd5e1] bg-white text-[#334155] hover:border-[#2563eb] hover:text-[#2563eb]'
+              "
+              @click="handleLocaleChange(item.code)"
+            >
+              {{ item.nativeLabel }}
+            </button>
+          </div>
+
+          <div class="mt-3.5 max-w-[360px]">
+            <n-select
+              :value="settings.locale"
+              :options="languageSelectOptions"
+              size="medium"
+              @update:value="handleLocaleChange"
+            />
+          </div>
+
+          <!-- 切換語系後的常用目標貨幣一鍵提示 -->
+          <div
+            v-if="suggestedHomeCurrency"
+            class="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-blue-200 bg-blue-50/80 px-3.5 py-2.5"
+          >
+            <p class="text-[13px] font-medium text-[#1e3a8a]">
+              💡
+              {{
+                formatI18nText(t.homeCurrencyPrompt, {
+                  base: settings.baseCurrency,
+                  name: getDisplayName(suggestedHomeCurrency.primary),
+                  code: suggestedHomeCurrency.primary,
+                })
+              }}
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <n-button
+                type="primary"
+                size="small"
+                @click="applySuggestedCurrency(suggestedHomeCurrency.primary)"
+              >
+                {{
+                  formatI18nText(t.homeCurrencyApplyBtn, {
+                    base: settings.baseCurrency,
+                    code: suggestedHomeCurrency.primary,
+                  })
+                }}
+              </n-button>
+              <n-button
+                v-if="suggestedHomeCurrency.alt && suggestedHomeCurrency.alt !== settings.favoriteCurrencies[0]"
+                type="primary"
+                secondary
+                size="small"
+                @click="applySuggestedCurrency(suggestedHomeCurrency.alt)"
+              >
+                {{
+                  formatI18nText(t.homeCurrencyApplyBtn, {
+                    base: settings.baseCurrency,
+                    code: suggestedHomeCurrency.alt,
+                  })
+                }}
+              </n-button>
+              <n-button
+                size="small"
+                quaternary
+                @click="suggestedHomeCurrency = null"
+              >
+                {{ t.homeCurrencyDismissBtn }}
+              </n-button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 區塊 2：基準貨幣與常用目標貨幣 -->
         <section class="rounded-xl border border-[#e2e8f0] bg-white p-5 shadow-2xs">
           <div class="flex items-start justify-between gap-3">
             <div>
               <h2 class="text-[16.5px] font-semibold text-[#0f172a]">
-                1. 預設與關注外國貨幣
+                {{ t.secCurrenciesTitle }}
               </h2>
               <p class="mt-1 text-[13.5px] leading-relaxed text-[#64748b]">
-                選擇 1 種時，開啟小工具即預設顯示該貨幣；選擇
-                <strong class="font-semibold text-[#1e3a8a]">2 種以上（最多 {{ MAX_FAVORITE_CURRENCIES }} 種）</strong>
-                時，開啟小工具將同時顯示多組外幣即時換算。
+                {{ formatI18nText(t.secCurrenciesDesc, { max: MAX_FAVORITE_CURRENCIES }) }}
               </p>
             </div>
             <span class="shrink-0 rounded-full bg-blue-50 px-2.5 py-0.5 text-[12.5px] font-medium text-[#1d4ed8]">
-              已選 {{ settings.favoriteCurrencies.length }} / {{ MAX_FAVORITE_CURRENCIES }}
+              {{
+                formatI18nText(t.selectedCountBadge, {
+                  count: settings.favoriteCurrencies.length,
+                  max: MAX_FAVORITE_CURRENCIES,
+                })
+              }}
             </span>
           </div>
 
-          <!-- 熱門外幣快捷切換（預設顯示 8 種熱門外幣） -->
+          <!-- 基準貨幣選擇（預設 TWD，可自由更換） -->
+          <div class="mt-4 rounded-lg border border-[#f1f5f9] bg-[#f8fafc] p-3.5">
+            <p class="mb-1.5 text-[13px] font-medium text-[#1e293b]">
+              {{ t.baseCurrencyLabel }}
+            </p>
+            <div class="max-w-[340px]">
+              <n-select
+                :value="settings.baseCurrency"
+                :options="baseCurrencyOptions"
+                :filter="filterCurrency"
+                filterable
+                size="medium"
+                @update:value="handleBaseCurrencyChange"
+              />
+            </div>
+            <p class="mt-1.5 text-[12px] text-[#64748b]">
+              {{ t.baseCurrencyHint }}
+            </p>
+          </div>
+
+          <!-- 熱門目標貨幣快捷切換（8 種） -->
           <div class="mt-4">
-            <p class="mb-2 text-[12.5px] font-medium text-[#475569]">常用外幣快捷點選（8 種熱門）：</p>
+            <p class="mb-2 text-[12.5px] font-medium text-[#475569]">{{ t.quickPickLabel }}</p>
             <div class="flex flex-wrap gap-2">
               <button
-                v-for="code in POPULAR_CODES"
+                v-for="code in quickPickCodes"
                 :key="code"
                 type="button"
                 :title="getCurrencyTitle(code)"
@@ -246,15 +497,15 @@ onMounted(async () => {
                 @click="togglePopularCurrency(code)"
               >
                 <span class="mr-0.5 opacity-80">{{ currencySymbolMap.get(code) }}</span>
-                {{ currencyNameMap.get(code) }} {{ code }}
+                {{ getDisplayName(code) }} {{ code }}
               </button>
             </div>
           </div>
 
-          <!-- 完整 24 種內建貨幣（三級分組，支援中文／英文／ISO 代碼／符號搜尋） -->
+          <!-- 完整 24 種內建貨幣 -->
           <div class="mt-4">
             <p class="mb-1.5 text-[12.5px] font-medium text-[#475569]">
-              或從全部內建 24 種貨幣搜尋選擇（支援中文名稱、英文名稱及 ISO 4217 代碼）：
+              {{ t.searchAllCurrenciesLabel }}
             </p>
             <n-select
               :value="settings.favoriteCurrencies"
@@ -262,11 +513,11 @@ onMounted(async () => {
               :filter="filterCurrency"
               multiple
               filterable
-              placeholder="輸入中文、英文（如 Yen / Krone）或代碼（如 MOP / INR）搜尋"
+              :placeholder="t.searchCurrenciesPlaceholder"
               @update:value="handleFavoritesSelect"
             />
             <p v-if="limitNotice" class="mt-1.5 text-[12.5px] text-amber-600">
-              最多可同時顯示 {{ MAX_FAVORITE_CURRENCIES }} 種關注外幣，以維持小工具視窗簡潔好讀。
+              {{ formatI18nText(t.maxCurrenciesWarning, { max: MAX_FAVORITE_CURRENCIES }) }}
             </p>
           </div>
 
@@ -276,7 +527,7 @@ onMounted(async () => {
             class="mt-4 rounded-lg bg-[#f8fafc] p-3.5"
           >
             <p class="mb-2 text-[12.5px] font-medium text-[#475569]">
-              前端開啟顯示順序（第 1 順位為預設主顯示與走勢圖幣別）：
+              {{ t.displayOrderLabel }}
             </p>
             <div class="flex flex-wrap gap-2">
               <div
@@ -287,12 +538,12 @@ onMounted(async () => {
                 <span class="rounded bg-blue-50 px-1.5 py-0.5 text-[11.5px] font-bold text-[#1d4ed8]">
                   #{{ idx + 1 }}
                 </span>
-                <span class="font-medium">{{ currencyNameMap.get(code) ?? code }} {{ code }}</span>
+                <span class="font-medium">{{ getDisplayName(code) }} {{ code }}</span>
                 <button
                   type="button"
                   class="cursor-pointer rounded px-1 text-[#64748b] hover:bg-slate-100 hover:text-[#0f172a] disabled:opacity-30"
                   :disabled="idx === 0"
-                  title="往前移"
+                  :title="t.moveLeftTooltip"
                   @click="moveFavorite(idx, -1)"
                 >
                   ←
@@ -301,7 +552,7 @@ onMounted(async () => {
                   type="button"
                   class="cursor-pointer rounded px-1 text-[#64748b] hover:bg-slate-100 hover:text-[#0f172a] disabled:opacity-30"
                   :disabled="idx === settings.favoriteCurrencies.length - 1"
-                  title="往後移"
+                  :title="t.moveRightTooltip"
                   @click="moveFavorite(idx, 1)"
                 >
                   →
@@ -311,15 +562,15 @@ onMounted(async () => {
           </div>
         </section>
 
-        <!-- 區塊 2：海外刷卡手續費設定 -->
+        <!-- 區塊 3：海外刷卡手續費設定（2×3 寬版卡片） -->
         <section class="rounded-xl border border-[#e2e8f0] bg-white p-5 shadow-2xs">
           <div class="flex items-center justify-between gap-4">
             <div>
               <h2 class="text-[16.5px] font-semibold text-[#0f172a]">
-                2. 海外刷卡手續費設定
+                {{ t.secFeeTitle }}
               </h2>
               <p class="mt-0.5 text-[13.5px] text-[#64748b]">
-                在換算器顯示海外手續費選項，並自訂預設手續費率
+                {{ t.secFeeDesc }}
               </p>
             </div>
             <n-switch
@@ -334,9 +585,9 @@ onMounted(async () => {
           >
             <div class="flex items-center justify-between gap-4">
               <div>
-                <p class="text-[14.5px] font-medium text-[#1e293b]">預設是否自動勾選套用</p>
+                <p class="text-[14.5px] font-medium text-[#1e293b]">{{ t.feeDefaultCheckedTitle }}</p>
                 <p class="text-[12.5px] text-[#64748b]">
-                  開啟後，每次打開小工具即自動勾選海外刷卡手續費試算
+                  {{ t.feeDefaultCheckedDesc }}
                 </p>
               </div>
               <n-switch
@@ -348,7 +599,7 @@ onMounted(async () => {
 
             <div>
               <p class="mb-2 text-[13.5px] font-medium text-[#334155]">
-                預設手續費率（熱門快選）：
+                {{ t.feePresetsLabel }}
               </p>
               <div class="grid grid-cols-2 gap-2.5">
                 <button
@@ -366,18 +617,18 @@ onMounted(async () => {
                   <div class="flex w-full items-baseline gap-2">
                     <span class="text-[16px] font-bold tabular-nums">{{ preset.label }}</span>
                     <span class="text-[13px] font-semibold text-[#1e293b]">
-                      {{ preset.title }}
+                      {{ getLocalizedFeePreset(preset.value, preset.title, preset.desc).title }}
                     </span>
                   </div>
                   <span class="mt-1 text-[12px] leading-snug text-[#64748b]">
-                    {{ preset.desc }}
+                    {{ getLocalizedFeePreset(preset.value, preset.title, preset.desc).desc }}
                   </span>
                 </button>
               </div>
             </div>
 
             <div class="flex items-center gap-3">
-              <span class="text-[13.5px] font-medium text-[#334155]">自訂手續費率 (%)：</span>
+              <span class="text-[13.5px] font-medium text-[#334155]">{{ t.feeCustomLabel }}</span>
               <div class="w-[140px]">
                 <n-input-number
                   :value="settings.cardFeePercent"
@@ -390,25 +641,25 @@ onMounted(async () => {
                   <template #suffix>%</template>
                 </n-input-number>
               </div>
-              <span class="text-[12.5px] text-[#64748b]">（步進 0.1%，範圍 0% ~ 20%）</span>
+              <span class="text-[12.5px] text-[#64748b]">{{ t.feeCustomHint }}</span>
             </div>
           </div>
         </section>
 
-        <!-- 區塊 3：匯率走勢圖顯示與區間設定 -->
+        <!-- 區塊 4：匯率走勢圖顯示與區間設定 -->
         <section class="rounded-xl border border-[#e2e8f0] bg-white p-5 shadow-2xs">
           <h2 class="text-[16.5px] font-semibold text-[#0f172a]">
-            3. 匯率走勢圖顯示與區間設定
+            {{ t.secTrendTitle }}
           </h2>
           <p class="mt-1 text-[13.5px] text-[#64748b]">
-            自訂開啟小工具時的走勢圖展開狀態，以及是否顯示 2 年／5 年長週期按鈕：
+            {{ t.secTrendDesc }}
           </p>
 
           <div class="mt-4 divide-y divide-[#f1f5f9] rounded-lg border border-[#f1f5f9] bg-[#f8fafc]/60 px-4">
             <div class="flex items-center justify-between py-3.5">
               <div>
-                <p class="text-[14.5px] font-medium text-[#1e293b]">開啟小工具時預設展開走勢圖</p>
-                <p class="text-[12.5px] text-[#64748b]">關閉時為預設收合（精簡視窗）；開啟後點開小工具即直接呈現走勢圖</p>
+                <p class="text-[14.5px] font-medium text-[#1e293b]">{{ t.trendDefaultExpandedTitle }}</p>
+                <p class="text-[12.5px] text-[#64748b]">{{ t.trendDefaultExpandedDesc }}</p>
               </div>
               <n-switch
                 :value="settings.trendDefaultExpanded"
@@ -418,8 +669,21 @@ onMounted(async () => {
 
             <div class="flex items-center justify-between py-3.5">
               <div>
-                <p class="text-[14.5px] font-medium text-[#1e293b]">顯示「2年」長期走勢選項</p>
-                <p class="text-[12.5px] text-[#64748b]">涵蓋最近 520 個營業日之央行銀行間中間價走勢</p>
+                <p class="text-[14.5px] font-medium text-[#1e293b]">{{ t.trendInsightToggleTitle }}</p>
+                <p class="text-[12.5px] text-[#64748b]">
+                  {{ formatI18nText(t.trendInsightToggleDesc, { base: settings.baseCurrency }) }}
+                </p>
+              </div>
+              <n-switch
+                :value="settings.showTrendInsight"
+                @update:value="handleTrendInsightChange"
+              />
+            </div>
+
+            <div class="flex items-center justify-between py-3.5">
+              <div>
+                <p class="text-[14.5px] font-medium text-[#1e293b]">{{ t.trend2YTitle }}</p>
+                <p class="text-[12.5px] text-[#64748b]">{{ t.trend2YDesc }}</p>
               </div>
               <n-switch
                 :value="settings.showTrend2Y"
@@ -429,8 +693,8 @@ onMounted(async () => {
 
             <div class="flex items-center justify-between py-3.5">
               <div>
-                <p class="text-[14.5px] font-medium text-[#1e293b]">顯示「5年」長期走勢選項</p>
-                <p class="text-[12.5px] text-[#64748b]">涵蓋最近 1,300 個營業日，掌握長線大波段高低點</p>
+                <p class="text-[14.5px] font-medium text-[#1e293b]">{{ t.trend5YTitle }}</p>
+                <p class="text-[12.5px] text-[#64748b]">{{ t.trend5YDesc }}</p>
               </div>
               <n-switch
                 :value="settings.showTrend5Y"
@@ -440,7 +704,7 @@ onMounted(async () => {
           </div>
 
           <p class="mt-3 text-[12.5px] text-[#64748b]">
-            資料來源：中央銀行 BP01D01（銀行間中間價走勢），與台灣銀行現鈔／即期買賣牌告之價差屬正常市場現象。
+            {{ t.trendSourceNote }}
           </p>
         </section>
       </div>

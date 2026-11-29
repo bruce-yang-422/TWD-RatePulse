@@ -1,14 +1,18 @@
 import type { UserSettings } from '../types/exchange'
+import { isSupportedLocale, type LocaleSetting } from '../i18n'
 
 const SETTINGS_KEY = 'twdRatePulseSettings'
 const LEGACY_SETTINGS_KEY = 'twdQuickRateSettings'
 
 export const DEFAULT_SETTINGS: UserSettings = {
+  locale: 'auto',
+  baseCurrency: 'TWD',
   favoriteCurrencies: ['JPY'],
   cardFeeEnabled: true,
   cardFeeDefaultChecked: false,
   cardFeePercent: 1.5,
   trendDefaultExpanded: false,
+  showTrendInsight: true,
   showTrend2Y: false,
   showTrend5Y: false,
 }
@@ -64,15 +68,21 @@ export const MAX_FAVORITE_CURRENCIES = 5
 export function sanitizeSettings(raw: Partial<UserSettings> | null | undefined): UserSettings {
   const input = raw ?? {}
 
+  const rawBase =
+    typeof input.baseCurrency === 'string' ? input.baseCurrency.trim().toUpperCase() : ''
+  const baseCurrency = /^[A-Z]{3}$/.test(rawBase) ? rawBase : DEFAULT_SETTINGS.baseCurrency
+
   const rawList = Array.isArray(input.favoriteCurrencies) ? input.favoriteCurrencies : []
   const deduped: string[] = []
   for (const item of rawList) {
     if (typeof item !== 'string') continue
     const code = item.trim().toUpperCase()
-    if (!code || code === 'TWD' || deduped.includes(code)) continue
+    if (!code || code === baseCurrency || deduped.includes(code)) continue
     deduped.push(code)
     if (deduped.length >= MAX_FAVORITE_CURRENCIES) break
   }
+
+  const fallbackTarget = baseCurrency === 'JPY' ? 'TWD' : 'JPY'
 
   const feeNum = Number(input.cardFeePercent)
   const validFee =
@@ -80,8 +90,16 @@ export function sanitizeSettings(raw: Partial<UserSettings> | null | undefined):
       ? Number(feeNum.toFixed(2))
       : DEFAULT_SETTINGS.cardFeePercent
 
+  const rawLocale = input.locale
+  const validLocale: LocaleSetting =
+    rawLocale === 'auto' || (typeof rawLocale === 'string' && isSupportedLocale(rawLocale))
+      ? rawLocale
+      : DEFAULT_SETTINGS.locale
+
   return {
-    favoriteCurrencies: deduped.length > 0 ? deduped : [...DEFAULT_SETTINGS.favoriteCurrencies],
+    locale: validLocale,
+    baseCurrency,
+    favoriteCurrencies: deduped.length > 0 ? deduped : [fallbackTarget],
     cardFeeEnabled:
       typeof input.cardFeeEnabled === 'boolean'
         ? input.cardFeeEnabled
@@ -95,6 +113,10 @@ export function sanitizeSettings(raw: Partial<UserSettings> | null | undefined):
       typeof input.trendDefaultExpanded === 'boolean'
         ? input.trendDefaultExpanded
         : DEFAULT_SETTINGS.trendDefaultExpanded,
+    showTrendInsight:
+      typeof input.showTrendInsight === 'boolean'
+        ? input.showTrendInsight
+        : DEFAULT_SETTINGS.showTrendInsight,
     showTrend2Y:
       typeof input.showTrend2Y === 'boolean' ? input.showTrend2Y : DEFAULT_SETTINGS.showTrend2Y,
     showTrend5Y:

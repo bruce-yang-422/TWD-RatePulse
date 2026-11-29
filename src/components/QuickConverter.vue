@@ -2,13 +2,14 @@
 import { computed } from 'vue'
 import type { SelectGroupOption, SelectOption } from 'naive-ui'
 import type { CurrencyOption, ResolvedBankRate } from '../types/exchange'
-import { matchCurrencyKeyword } from '../constants/currencies'
+import { CURRENCY_META_MAP, matchCurrencyKeyword } from '../constants/currencies'
 import {
   buildGroupedCurrencyOptions,
   formatInputAmount,
   getCurrencyFractionDigits,
   parseInputAmount,
 } from '../services/botRateService'
+import { formatI18nText, getMessages, type SupportedLocale } from '../i18n'
 
 export interface ForeignSlotView {
   code: string
@@ -18,6 +19,7 @@ export interface ForeignSlotView {
 
 const props = defineProps<{
   currencies: CurrencyOption[]
+  baseCurrency: string
   isBuyingForeign: boolean
   twdAmount: number | null
   foreignSlots: ForeignSlotView[]
@@ -27,6 +29,7 @@ const props = defineProps<{
   includeCardFee: boolean
   resolvedRate: ResolvedBankRate | null
   canReset: boolean
+  locale: SupportedLocale
 }>()
 
 const emit = defineEmits<{
@@ -42,19 +45,32 @@ const emit = defineEmits<{
   (e: 'reset'): void
 }>()
 
+const t = computed(() => getMessages(props.locale))
+
 const allSelectOptions = computed<SelectGroupOption[]>(() =>
-  buildGroupedCurrencyOptions(props.currencies, { includeTwd: true, labelStyle: 'space' })
+  buildGroupedCurrencyOptions(props.currencies, {
+    includeTwd: true,
+    labelStyle: 'space',
+    locale: props.locale,
+  })
 )
 
-/** 多外幣模式下外幣列僅提供外幣清單，避免多列中誤選成 TWD */
-const foreignOnlyOptions = computed<SelectGroupOption[]>(() =>
-  buildGroupedCurrencyOptions(props.currencies, { includeTwd: false, labelStyle: 'space' })
+/** 多幣別模式下目標列排除基準貨幣，避免重複 */
+const targetOnlyOptions = computed<SelectGroupOption[]>(() =>
+  buildGroupedCurrencyOptions(props.currencies, {
+    includeTwd: true,
+    excludeCode: props.baseCurrency,
+    labelStyle: 'space',
+    locale: props.locale,
+  })
 )
+
+const baseSymbol = computed(() => CURRENCY_META_MAP.get(props.baseCurrency)?.symbol ?? props.baseCurrency)
 
 const activeSlot = computed<ForeignSlotView>(() => {
   return props.foreignSlots[props.activeSlotIndex] ?? props.foreignSlots[0] ?? {
     code: 'JPY',
-    name: '日圓',
+    name: 'JPY',
     amount: null,
   }
 })
@@ -63,7 +79,7 @@ const isMultiCurrency = computed(() => props.foreignSlots.length > 1)
 
 function filterCurrency(pattern: string, option: SelectOption): boolean {
   const code = String(option.value ?? '')
-  if (matchCurrencyKeyword(code, pattern)) return true
+  if (matchCurrencyKeyword(code, pattern, props.locale)) return true
   const keyword = pattern.trim().toLowerCase()
   return String(option.label ?? '').toLowerCase().includes(keyword)
 }
@@ -71,6 +87,10 @@ function filterCurrency(pattern: string, option: SelectOption): boolean {
 function makeFormatter(code: string) {
   return (val: number | null) => formatInputAmount(val, code)
 }
+
+const cardFeeLabel = computed(() =>
+  formatI18nText(t.value.cardFeeCheckbox, { pct: props.cardFeePercent })
+)
 
 /** 若勾選海外刷卡手續費，試算純手續費約多少台幣供參考 */
 const estimatedFeeTwd = computed(() => {
@@ -97,7 +117,7 @@ const estimatedFeeTwd = computed(() => {
   <section class="px-3 py-2">
     <!-- 模式 A：TWD ➔ 外幣（單外幣或多組關注外幣同時換算） -->
     <template v-if="isBuyingForeign">
-      <!-- 上列：來源台幣 -->
+      <!-- 上列：來源基準貨幣 -->
       <div
         class="converter-row flex h-[40px] items-center rounded-lg border border-[#dadce0] bg-white transition-all focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15"
       >
@@ -106,11 +126,12 @@ const estimatedFeeTwd = computed(() => {
             :value="twdAmount"
             :show-button="false"
             :min="0"
+            :precision="getCurrencyFractionDigits(baseCurrency) === 0 ? 0 : undefined"
             :bordered="false"
-            :format="makeFormatter('TWD')"
+            :format="makeFormatter(baseCurrency)"
             :parse="parseInputAmount"
             size="medium"
-            placeholder="輸入台幣"
+            :placeholder="t.inputTwdPlaceholder"
             class="converter-input"
             @update:value="(val: number | null) => emit('update:twdAmount', val)"
           />
@@ -118,7 +139,7 @@ const estimatedFeeTwd = computed(() => {
         <div class="h-5 w-px shrink-0 bg-[#e2e8f0]" />
         <div class="min-w-0 flex-1 pr-0.5">
           <n-select
-            value="TWD"
+            :value="baseCurrency"
             :options="allSelectOptions"
             :filter="filterCurrency"
             filterable
@@ -137,7 +158,7 @@ const estimatedFeeTwd = computed(() => {
           <button
             type="button"
             class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#cbd5e1] bg-white text-[15px] font-semibold text-[#1d4ed8] shadow-2xs transition-all hover:border-[#2563eb] hover:bg-[#2563eb] hover:text-white active:scale-95"
-            title="對調方向（切換買外幣 / 外幣換回台幣）"
+            :title="t.swapBuyTooltip"
             @click="emit('swap')"
           >
             ⇄
@@ -147,11 +168,11 @@ const estimatedFeeTwd = computed(() => {
             v-if="canReset"
             type="button"
             class="flex h-7 shrink-0 cursor-pointer items-center gap-0.5 rounded-full border border-[#e2e8f0] bg-[#f8fafc] px-2 text-[11.5px] font-medium text-[#475569] transition-colors hover:border-[#94a3b8] hover:bg-[#f1f5f9] hover:text-[#0f172a] active:scale-95"
-            title="回復預設金額 (1,000 TWD) 與常用幣別"
+            :title="t.resetTooltip"
             @click="emit('reset')"
           >
             <span aria-hidden="true">↺</span>
-            <span>回復</span>
+            <span>{{ t.resetBtn }}</span>
           </button>
         </div>
 
@@ -161,23 +182,23 @@ const estimatedFeeTwd = computed(() => {
             size="medium"
             @update:checked="(val: boolean) => emit('update:includeCardFee', val)"
           >
-            <span class="text-[12.5px] font-medium text-[#334155]">
-              +{{ cardFeePercent }}% 海外刷卡手續費
+            <span class="text-[12px] font-medium text-[#334155]">
+              {{ cardFeeLabel }}
             </span>
           </n-checkbox>
           <span
             v-if="estimatedFeeTwd"
-            class="shrink-0 rounded bg-blue-50 px-1.5 py-0.5 text-[11.5px] font-medium text-[#1d4ed8] tabular-nums"
+            class="shrink-0 rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-[#1d4ed8] tabular-nums"
           >
-            +NT${{ estimatedFeeTwd }}
+            +{{ baseSymbol }}{{ estimatedFeeTwd }}
           </span>
         </div>
 
         <span
           v-else-if="isMultiCurrency"
-          class="text-[11.5px] text-[#64748b]"
+          class="truncate text-[11px] text-[#64748b]"
         >
-          點 ▲▼ 排序或點選外幣切換連動
+          {{ t.multiCurrencyHint }}
         </span>
       </div>
 
@@ -194,7 +215,7 @@ const estimatedFeeTwd = computed(() => {
           "
           @click="emit('selectSlot', idx)"
         >
-          <!-- 多幣別時：左側上下移動微調鈕，讓使用者快速將任一外幣移至首位作為計算與交換目標 -->
+          <!-- 多幣別時：左側上下移動微調鈕 -->
           <div
             v-if="isMultiCurrency"
             class="flex h-full w-[22px] shrink-0 flex-col items-center justify-center border-r border-[#f1f5f9]"
@@ -204,7 +225,7 @@ const estimatedFeeTwd = computed(() => {
               type="button"
               class="flex h-[18px] w-full cursor-pointer items-center justify-center text-[9px] leading-none text-[#64748b] transition-colors hover:bg-blue-50 hover:text-[#2563eb] disabled:cursor-default disabled:opacity-25"
               :disabled="idx === 0"
-              title="往上移（設為當前計算與交換對象）"
+              :title="t.moveUpTooltip"
               @click="emit('moveSlot', { index: idx, delta: -1 })"
             >
               ▲
@@ -213,7 +234,7 @@ const estimatedFeeTwd = computed(() => {
               type="button"
               class="flex h-[18px] w-full cursor-pointer items-center justify-center text-[9px] leading-none text-[#64748b] transition-colors hover:bg-blue-50 hover:text-[#2563eb] disabled:cursor-default disabled:opacity-25"
               :disabled="idx === foreignSlots.length - 1"
-              title="往下移"
+              :title="t.moveDownTooltip"
               @click="emit('moveSlot', { index: idx, delta: 1 })"
             >
               ▼
@@ -230,7 +251,7 @@ const estimatedFeeTwd = computed(() => {
               :format="makeFormatter(slot.code)"
               :parse="parseInputAmount"
               size="medium"
-              placeholder="換算結果"
+              :placeholder="t.resultPlaceholder"
               class="converter-input"
               @focus="emit('selectSlot', idx)"
               @update:value="
@@ -242,12 +263,12 @@ const estimatedFeeTwd = computed(() => {
           <div class="min-w-0 flex-1 pr-0.5">
             <n-select
               :value="slot.code"
-              :options="isMultiCurrency ? foreignOnlyOptions : allSelectOptions"
+              :options="isMultiCurrency ? targetOnlyOptions : allSelectOptions"
               :filter="filterCurrency"
               filterable
               :bordered="false"
               size="medium"
-              placeholder="選擇貨幣"
+              :placeholder="t.selectCurrencyPlaceholder"
               class="converter-select"
               :consistent-menu-width="false"
               @focus="emit('selectSlot', idx)"
@@ -262,7 +283,6 @@ const estimatedFeeTwd = computed(() => {
 
     <!-- 模式 B：外幣 ➔ TWD（銀行回售，套用買入價） -->
     <template v-else>
-      <!-- 若設有多種關注外幣，顯示快速切換標籤方便選擇要回售的外幣 -->
       <div v-if="isMultiCurrency" class="mb-1.5 flex flex-wrap items-center gap-1.5">
         <button
           v-for="(slot, idx) in foreignSlots"
@@ -294,7 +314,7 @@ const estimatedFeeTwd = computed(() => {
             :format="makeFormatter(activeSlot.code)"
             :parse="parseInputAmount"
             size="medium"
-            placeholder="輸入外幣"
+            :placeholder="t.inputForeignPlaceholder"
             class="converter-input"
             @update:value="
               (val: number | null) =>
@@ -311,7 +331,7 @@ const estimatedFeeTwd = computed(() => {
             filterable
             :bordered="false"
             size="medium"
-            placeholder="選擇貨幣"
+            :placeholder="t.selectCurrencyPlaceholder"
             class="converter-select"
             :consistent-menu-width="false"
             @update:value="
@@ -327,7 +347,7 @@ const estimatedFeeTwd = computed(() => {
           <button
             type="button"
             class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#cbd5e1] bg-white text-[15px] font-semibold text-[#1d4ed8] shadow-2xs transition-all hover:border-[#2563eb] hover:bg-[#2563eb] hover:text-white active:scale-95"
-            title="對調方向（切換回台幣買外幣）"
+            :title="t.swapSellTooltip"
             @click="emit('swap')"
           >
             ⇄
@@ -337,22 +357,22 @@ const estimatedFeeTwd = computed(() => {
             v-if="canReset"
             type="button"
             class="flex h-7 shrink-0 cursor-pointer items-center gap-0.5 rounded-full border border-[#e2e8f0] bg-[#f8fafc] px-2 text-[11.5px] font-medium text-[#475569] transition-colors hover:border-[#94a3b8] hover:bg-[#f1f5f9] hover:text-[#0f172a] active:scale-95"
-            title="回復預設金額 (1,000 TWD) 與常用幣別"
+            :title="t.resetTooltip"
             @click="emit('reset')"
           >
             <span aria-hidden="true">↺</span>
-            <span>回復</span>
+            <span>{{ t.resetBtn }}</span>
           </button>
         </div>
 
         <div
-          class="flex items-center gap-1 rounded-md bg-amber-50 px-2.5 py-0.5 text-[12.5px] text-amber-800"
+          class="truncate rounded-md bg-amber-50 px-2 py-0.5 text-[11.5px] text-amber-800"
         >
-          <span>外幣換回台幣・套用銀行買入價</span>
+          <span>{{ t.buybackNotice }}</span>
         </div>
       </div>
 
-      <!-- 下列：換回台幣結果 -->
+      <!-- 下列：換回基準貨幣結果 -->
       <div
         class="converter-row flex h-[40px] items-center rounded-lg border border-[#dadce0] bg-white transition-all focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15"
       >
@@ -361,11 +381,12 @@ const estimatedFeeTwd = computed(() => {
             :value="twdAmount"
             :show-button="false"
             :min="0"
+            :precision="getCurrencyFractionDigits(baseCurrency) === 0 ? 0 : undefined"
             :bordered="false"
-            :format="makeFormatter('TWD')"
+            :format="makeFormatter(baseCurrency)"
             :parse="parseInputAmount"
             size="medium"
-            placeholder="台幣結果"
+            :placeholder="t.twdResultPlaceholder"
             class="converter-input"
             @update:value="(val: number | null) => emit('update:twdAmount', val)"
           />
@@ -373,7 +394,7 @@ const estimatedFeeTwd = computed(() => {
         <div class="h-5 w-px shrink-0 bg-[#e2e8f0]" />
         <div class="min-w-0 flex-1 pr-0.5">
           <n-select
-            value="TWD"
+            :value="baseCurrency"
             :options="allSelectOptions"
             :filter="filterCurrency"
             filterable
@@ -413,7 +434,7 @@ const estimatedFeeTwd = computed(() => {
 
 .converter-select :deep(.n-base-selection-label) {
   background-color: transparent !important;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 500;
   color: #1e293b;
 }

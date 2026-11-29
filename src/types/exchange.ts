@@ -1,3 +1,5 @@
+import type { LocaleSetting } from '../i18n'
+
 export type RateMode = 'spot' | 'cash'
 export type TradeSide = 'sell' | 'buy'
 export type TrendRangeDays = 30 | 90 | 180 | 260 | 520 | 1300
@@ -11,9 +13,13 @@ export interface CurrencyOption {
   tier: 1 | 2 | 3
 }
 
-/** 使用者後台偏好設定（儲存於 chrome.storage.sync） */
+/** 使用者後台偏好設定（儲存於 chrome.storage.local） */
 export interface UserSettings {
-  /** 預設／關注之外國貨幣清單（至少 1 種；選擇 2 種以上時前端開啟同時顯示多幣別換算） */
+  /** 顯示語言設定（'auto' 自動偵測瀏覽器，或手動選擇 8 種語系之一） */
+  locale: LocaleSetting
+  /** 基準貨幣（預設 'TWD'，可自訂切換為任一內建貨幣） */
+  baseCurrency: string
+  /** 預設／關注之目標貨幣清單（至少 1 種；選擇 2 種以上時前端開啟同時顯示多幣別換算） */
   favoriteCurrencies: string[]
   /** 是否顯示海外刷卡手續費功能 */
   cardFeeEnabled: boolean
@@ -23,6 +29,8 @@ export interface UserSettings {
   cardFeePercent: number
   /** 開啟小工具時是否預設展開匯率走勢圖（false=預設收合，true=預設展開） */
   trendDefaultExpanded: boolean
+  /** 是否在走勢圖下方顯示「匯率時機解讀小卡片」 */
+  showTrendInsight: boolean
   /** 趨勢圖是否顯示「2 年」區間按鈕 */
   showTrend2Y: boolean
   /** 趨勢圖是否顯示「5 年」區間按鈕 */
@@ -62,19 +70,23 @@ export interface BotRateResult {
 
 /** 依使用場景與即期/現金模式解析出之實際套用匯率 */
 export interface ResolvedBankRate {
-  /** 1 外幣 = ? 台幣（台銀原始牌告或國際參考中間價基準） */
+  /** 1 目標貨幣 = ? 基準貨幣 */
+  basePerTarget: number
+  /** 1 基準貨幣 = ? 目標貨幣 */
+  targetPerBase: number
+  /** 1 外幣 = ? 台幣（保留相容欄位，等同 basePerTarget） */
   twdPerForeign: number
-  /** 1 台幣 = ? 外幣（固定基準小 UI 顯示用） */
+  /** 1 台幣 = ? 外幣（保留相容欄位，等同 targetPerBase） */
   foreignPerTwd: number
   /** 實際套用之牌告類型（若所選類型無報價則自動備援切換） */
   appliedMode: RateMode
-  /** 銀行賣出（民眾買外幣）或銀行買入（民眾外幣換回台幣） */
+  /** 銀行賣出（以基準幣買目標幣）或銀行買入（目標幣換回基準幣） */
   appliedSide: TradeSide
-  /** 報價來源：bot=台灣銀行牌告，reference=國際參考中間價（如 MOP/INR/NOK/DKK） */
+  /** 報價來源：bot=台灣銀行牌告，reference=國際參考／交叉匯率 */
   source: RateSource
   /** 是否因該幣別無所選報價而自動使用備援報價 */
   usedFallback: boolean
-  /** 顯示標籤，例如「即期賣出」「現金賣出」「即期買入」「現金買入」「國際參考價」 */
+  /** 顯示標籤 */
   label: string
 }
 

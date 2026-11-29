@@ -1,6 +1,8 @@
 # 系統架構、多源 API 解析與快取設計
 
-> 本文件詳述 Chrome Extension Manifest V3 的系統架構、Background Service Worker 跨來源代理、三大公開金融資料源解析、報價方向校正演算法與分層快取策略。
+> **語言切換**：**繁體中文** | [English](./architecture.en.md)
+
+> 本文件詳述 Chrome Extension Manifest V3 的系統架構、Background Service Worker 跨來源代理、三大公開金融資料源解析、報價方向校正、8 國多語系（i18n）與時機解讀引擎架構，以及分層快取策略。
 
 ## 整體系統架構
 
@@ -11,16 +13,18 @@ flowchart TB
       Header["頂部狀態列：即期/現金切換 · 刷新 · 設定捷徑"]
       Badge["FixedTwdBadge.vue\n固定基準匯率小卡片（含參考價標示）"]
       Conv["QuickConverter.vue\n單/多外幣雙向換算 · ▲▼排序 · 手續費 · ↺ 回復"]
-      Trend["TrendSection.vue\n可折疊原生 Canvas 走勢圖 (30日~5年)"]
+      Trend["TrendSection.vue\n可折疊原生 Canvas 走勢圖 (30日~5年) ＋ 時機解讀卡片"]
     end
 
     subgraph Options["後台設定頁 (options.html / OptionsView.vue)"]
-      OptForm["24 幣別多選 · 2×3 手續費快選 · 走勢預設展開與 2年/5年開關"]
+      OptForm["8 國語系切換 · 基準貨幣 · 24 幣別多選 · 2×3 手續費 · 走勢與解讀卡設定"]
     end
 
-    subgraph Services["核心服務與常數層 (src/)"]
-      Catalog["constants/currencies.ts\n24 種三級貨幣目錄與中英代碼索引"]
-      BotSvc["services/botRateService.ts\n台銀 CSV + 延伸參考價合併與換算"]
+    subgraph Services["核心服務、多語與常數層 (src/)"]
+      I18n["i18n/ (messages.ts / index.ts)\n8 國介面翻譯與 24 種多語貨幣名稱"]
+      Insight["locales/trendInsight.ts\n8 語系匯率時機解讀（動態基準幣與目標幣別）"]
+      Catalog["constants/currencies.ts\n24 種三級貨幣目錄與多語搜尋索引"]
+      BotSvc["services/botRateService.ts\n台銀 CSV + 延伸參考價合併與跨幣別換算"]
       CbcSvc["services/cbcTrendService.ts\n央行 JSON 解析與 5 年交叉匯率序列"]
       SetSvc["services/settingsService.ts\n偏好設定讀寫與即時變更監聽"]
       ExtFetch["services/extensionFetch.ts\n統一訊息代理介面"]
@@ -38,7 +42,9 @@ flowchart TB
   Popup --> Services
   Options --> SetSvc
   Options --> Catalog
+  Options --> I18n
   BotSvc --> Catalog
+  Insight --> I18n
   SetSvc <--> Storage
   BotSvc <--> Storage
   CbcSvc <--> Storage
@@ -55,10 +61,10 @@ flowchart TB
 
 ## Manifest V3 跨來源安全代理 (`src/background.ts`)
 
-台灣銀行伺服器回應會強制附帶 `Access-Control-Allow-Origin: https://rate.bot.com.tw` 與 `SameSite=Strict` Cookie；若由 Popup（`index.html`）直接發起跨網域 `fetch()`，容易在權限未完整重整時觸發 CORS 阻擋。
+台灣銀行伺服器回應會強制附帶 `Access-Control-Allow-Origin: https://rate.bot.com.tw` 與 `SameSite=Strict` Cookie；若由 Popup（`index.html`）直接發起跨網域 `fetch()`，容易在權限未完整重整或附帶 Cookie 時觸發 CORS 阻擋。
 
 因此本專案將所有外部公開 API 請求收斂至 **Background Service Worker**：
-- `manifest.json` 明確宣告 `host_permissions`：
+- `manifest.json` 明確宣告最小範圍 `host_permissions`：
   - `https://rate.bot.com.tw/*`
   - `https://cpx.cbc.gov.tw/*`
   - `https://open.er-api.com/*`
@@ -81,14 +87,13 @@ flowchart TB
 | `12` | `本行賣出 → 現金` | `cashSell` | 臨櫃以台幣買外幣現鈔 |
 | `13` | `本行賣出 → 即期` | `spotSell` | 網銀以台幣買外幣存入帳戶 |
 
-- **牌告時間萃取**：由 `Content-Disposition`（如 `ExchangeRate@202611290925.csv`）精準解析台灣銀行牌告更新時間（`09:25`）。
+- **牌告時間萃取**：由 `Content-Disposition`（如 `ExchangeRate@202611290925.csv`）精準解析台灣銀行牌告更新時間（`09:25`），無法解析時自動退回本機時間。
 - **單邊缺值自動備援**：`KRW / VND / MYR / PHP / IDR` 僅有現金牌告、`ZAR / SEK` 僅有即期牌告，解析 `0` 或 `-` 為 `null` 後，由 `resolveEffectiveBankRate()` 自動降級改用有效欄位並回傳 `usedFallback: true`。
 
-### 2. 延伸 4 種非台銀掛牌貨幣 (`MOP / INR / NOK / DKK`)
-為完整支援三級共 24 種內建貨幣（`TWD`＋23 外幣），`getBotRealtimeRates()` 會並行請求免費公開的 `https://open.er-api.com/v6/latest/USD`：
-- 針對台銀 CSV 未掛牌的 `MOP（澳門幣）`、`INR（印度盧比）`、`NOK（挪威克朗）`、`DKK（丹麥克朗）`，以**台銀美元即期中間價**（`(spotBuy + spotSell) / 2`）除以該幣別對美元比率，交叉換算為對台幣參考匯率。
-- 此 4 幣別於資料模型標記 `source: 'reference'`，前端 `FixedTwdBadge` 自動顯示紫藍色 **`國際參考價`** 徽章與「國際參考」副標題，清楚區分銀行臨櫃／網銀實際牌告。
-- 若 `open.er-api.com` 暫時離線，不會影響台銀 19 種核心外幣的正常載入與換算。
+### 2. 延伸 4 種非台銀掛牌貨幣 (`MOP / INR / NOK / DKK`) 與彈性基準貨幣
+- `getBotRealtimeRates()` 並行請求 `https://open.er-api.com/v6/latest/USD`，針對台銀未掛牌之 `MOP`、`INR`、`NOK`、`DKK`，以**台銀美元即期中間價**（`(spotBuy + spotSell) / 2`）除以該幣別對美元比率交叉換算對台幣參考價，標記 `source: 'reference'` 並由前端顯示 **`國際參考價`** 徽章。
+- 若 `open.er-api.com` 暫時離線，不影響台銀 19 種核心外幣的正常載入與換算。
+- `resolvePairRate()` 同時支援預設 `baseCurrency = 'TWD'`（直連台銀買賣價）與使用者自訂之任一基準貨幣（透過 `TWD` 交叉換算，並保留買賣價方向語意）。
 
 ---
 
@@ -100,7 +105,7 @@ flowchart TB
 - **報價方向校正**：優先解析 `Table1` 標籤中的 `USD/XXX` 與 `XXX/USD` 方向標記：
   - `USD/EUR`、`USD/GBP`、`USD/AUD` ➔ 取倒數 `1 / rawValue`
   - `CAD/USD`、`SGD/USD`、`NTD/USD` 等 ➔ 維持原值（避免單純用 `< 2` 誤反轉加幣與新加坡幣）
-  - 補入基準幣 `USD: 1`、將 `NTD` 標準化為 `TWD`，自動濾除已停用歷史幣別（馬克／法郎／荷蘭幣）。
+  - 補入基準幣 `USD: 1`、將 `NTD` 標準化為 `TWD`，並自動濾除已停用歷史幣別（馬克／法郎／荷蘭幣）。
 
 ### 2. 美元基準交叉換算與 5 年期快取
 $$\text{CrossRate}(A \to B) = \frac{\text{Rate}_{\text{USD} \to B}}{\text{Rate}_{\text{USD} \to A}}$$
@@ -109,10 +114,20 @@ $$\text{CrossRate}(A \to B) = \frac{\text{Rate}_{\text{USD} \to B}}{\text{Rate}_
 
 ---
 
+## Chrome 原生 `_locales`、8 語系（i18n）與時機解讀引擎
+
+- **商店與 Manifest 在地化**：建立 `public/_locales/{zh_TW,en,id,vi,th,ja,ko,zh_CN}/messages.json`，並於 `manifest.json` 透過 `default_locale: "zh_TW"` 與 `__MSG_extName__` / `__MSG_extDescription__` 對應各語系擴充功能名稱與介紹。
+- **系統偵測＋手動自由切換**：`settings.locale` 預設 `'auto'`（自動偵測 `chrome.i18n.getUILanguage()` / `navigator.language`），同時開放於後台設定頁自由切換 8 種語系，不受瀏覽器語系綁定；非中文語系皆保留 `Bank of Taiwan` 與 `Central Bank (CBC)` 機構名稱以利辨識。
+- **8 語系匯率時機解讀模組 (`src/locales/trendInsight.ts`)**：
+  - 接收 `basePositionPct`、`locale`、`baseCurrency` 與 `targetCurrency`，依區間相對位置劃分 `strong`（`>= 70%`）、`neutral`（`31%～69%`）、`weak`（`<= 30%`）三態。
+  - 透過 `{base}`、`{currency}`、`{code}` 動態插值產生緊湊單行徽章、換匯解讀與進出口提示，並針對中文／日文長幣別名稱提供自動 3 碼回退機制，避免超出 `360px` 寬度。
+
+---
+
 ## 分層快取與即時同步策略
 
 | 資料類型 | Storage Key | TTL 有效期 | 容錯與同步機制 |
 | :--- | :--- | :---: | :--- |
-| 台銀牌告＋延伸參考價 | `botRealtimeCache_v2` | **5 分鐘** | 網路異常時優先退回舊快取並標示離線快取 |
+| 台銀牌告＋延伸參考價 | `botRealtimeCache_v2` | **5 分鐘** | 網路異常時優先退回舊快取並標示離線提示 |
 | 央行 5 年歷史序列 | `cbcHistoryCache_v2` | **6 小時** | 背景非同步載入，不阻塞主換算面板 |
-| 使用者偏好設定 | `twdRatePulseSettings` | **永久** | 儲存於 `chrome.storage.local`（自動相容舊版設定 Key），透過 `chrome.storage.onChanged` 即時推播至已開啟之 Popup |
+| 使用者偏好設定 | `twdRatePulseSettings` | **永久** | 儲存於 `chrome.storage.local`（包含語系、基準貨幣、關注幣別、手續費、走勢預設展開、時機解讀開關與 2Y/5Y 開關），透過 `chrome.storage.onChanged` 即時推播至 Popup |

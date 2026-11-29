@@ -1,0 +1,8 @@
+{
+  "extName": {
+    "message": "TWD RatePulse | 대만 달러 환율 계산기"
+  },
+  "extDescription": {
+    "message": "대만은행(Bank of Taiwan) 실시간 송금/현찰 환율과 중앙은행(CBC) 5년 추이 차트를 제공하는 24개 통화 대만 달러(TWD) 환율 도구."
+  }
+}

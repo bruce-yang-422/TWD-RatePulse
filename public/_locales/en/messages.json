@@ -1,0 +1,8 @@
+{
+  "extName": {
+    "message": "TWD RatePulse | Taiwan Exchange Rate"
+  },
+  "extDescription": {
+    "message": "Real-time Taiwan Dollar (TWD) currency converter with Bank of Taiwan spot/cash rates, 24 currencies, and 5-year Central Bank (CBC) trend charts."
+  }
+}

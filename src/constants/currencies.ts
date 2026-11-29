@@ -252,20 +252,29 @@ export const DEFAULT_QUICK_CODES = ['TWD', 'USD', 'JPY', 'KRW', 'CNY', 'HKD', 'E
 /** 後台快捷點選之 8 種熱門外幣 */
 export const POPULAR_FOREIGN_QUICK_CODES = ['USD', 'JPY', 'KRW', 'CNY', 'HKD', 'EUR', 'THB', 'SGD']
 
-/** 依中文名稱、英文名稱、ISO 4217 代碼、符號與別稱比對搜尋關鍵字 */
-export function matchCurrencyKeyword(code: string, pattern: string): boolean {
+import { getLocalizedCurrencyName, type SupportedLocale } from '../i18n'
+
+/** 依中文名稱、英文名稱、目前語系名稱、ISO 4217 代碼、符號與別稱比對搜尋關鍵字 */
+export function matchCurrencyKeyword(
+  code: string,
+  pattern: string,
+  locale: SupportedLocale = 'zh-TW'
+): boolean {
   const kw = pattern.trim().toLowerCase()
   if (!kw) return true
 
-  const meta = CURRENCY_META_MAP.get(code.toUpperCase())
+  const upper = code.toUpperCase()
+  const meta = CURRENCY_META_MAP.get(upper)
+  const localized = getLocalizedCurrencyName(upper, locale).toLowerCase()
   if (!meta) {
-    return code.toLowerCase().includes(kw)
+    return upper.toLowerCase().includes(kw) || localized.includes(kw)
   }
 
   return (
     meta.code.toLowerCase().includes(kw) ||
     meta.name.toLowerCase().includes(kw) ||
     meta.englishName.toLowerCase().includes(kw) ||
+    localized.includes(kw) ||
     meta.symbol.toLowerCase().includes(kw) ||
     meta.aliases.some((alias) => alias.toLowerCase().includes(kw))
   )
