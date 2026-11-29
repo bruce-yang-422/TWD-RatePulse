@@ -21,6 +21,7 @@
 3. **前端 `▲ / ▼` 上下移動順位 (`handleMoveSlot`)**：多幣別模式下，每個目標列左側提供 `22px` 精巧上下鈕；移動時同步調換 `foreignCodes` 與 `foreignAmounts`，並立即將 `activeSlotIndex` 鎖定至移動後位置，即時連動基準卡片、走勢圖與 `⇄` 交換目標。
 4. **點選 `⇄` 切換至 `目標幣 ➔ 基準幣`**：聚焦顯示 `activeSlotIndex` 對應貨幣並套用銀行買入價；多幣別時上方呈現圓角幣別頁籤方便一鍵切換。
 5. **條件式 `↺ 回復` 狀態偵測 (`canReset`)**：比對方向、`twdAmount === 1000`、`activeSource`、幣別清單與順位、手續費勾選狀態，有任一變動即於 `⇄` 旁顯示 `↺ 回復` 膠囊（零額外垂直高度），點擊一鍵還原預設狀態。
+6. **頂部牌告時間智慧格式 (`botTimeDisplay` / `botUpdatedTitle`)**：比對 `botData.updatedDateText` 與本機今日日期，同日顯示 `HH:mm`、休市非今日自動顯示 `M/D HH:mm`（如 `10/30 09:25`），滑鼠懸停 `title` 整合 8 語系「台銀牌告日期時間」與 `fetchedAt`「上次檢查時間」。
 
 ---
 

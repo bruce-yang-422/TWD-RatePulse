@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" fill="none" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="glowBlue" cx="72%" cy="35%" r="52%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.16" />
+      <stop offset="55%" stop-color="#3b82f6" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowEmerald" cx="22%" cy="78%" r="45%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="#cbd5e1" stroke-opacity="0.28" stroke-width="1" />
+    </pattern>
+    <linearGradient id="pulseStroke" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0" />
+      <stop offset="30%" stop-color="#2563eb" stop-opacity="0.28" />
+      <stop offset="70%" stop-color="#0ea5e9" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="520" fill="url(#grid)" />
+  <rect width="1200" height="520" fill="url(#glowBlue)" />
+  <rect width="1200" height="520" fill="url(#glowEmerald)" />
+  <path d="M-20 390 C 120 370, 210 310, 340 330 C 470 350, 560 245, 700 260 C 830 274, 940 165, 1080 185 C 1140 194, 1180 175, 1220 155" stroke="url(#pulseStroke)" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M-20 430 C 150 405, 250 355, 380 375 C 510 395, 610 300, 745 312 C 885 324, 995 235, 1125 250 C 1170 256, 1200 245, 1220 232" stroke="url(#pulseStroke)" stroke-width="1.5" stroke-dasharray="6 6" />
+</svg>

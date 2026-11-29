@@ -31,6 +31,7 @@ export interface I18nMessages {
   refreshTooltip: string
   settingsTooltip: string
   botUpdatedTooltip: string
+  botLastCheckedSuffix: string
   staleCacheTag: string
   loadingShort: string
   retryLoadBot: string
@@ -143,6 +144,7 @@ export const MESSAGES: Record<SupportedLocale, I18nMessages> = {
     refreshTooltip: '立即重新抓取台灣銀行最新牌告',
     settingsTooltip: '開啟偏好設定頁面',
     botUpdatedTooltip: '台灣銀行牌告 {date} {time}',
+    botLastCheckedSuffix: '｜上次檢查 {checked}',
     staleCacheTag: '（離線快取）',
     loadingShort: '...',
     retryLoadBot: '重新抓取台銀牌告',
@@ -256,6 +258,7 @@ export const MESSAGES: Record<SupportedLocale, I18nMessages> = {
     refreshTooltip: 'Refresh Bank of Taiwan live rates',
     settingsTooltip: 'Open Preferences',
     botUpdatedTooltip: 'Bank of Taiwan quote {date} {time}',
+    botLastCheckedSuffix: ' | Checked {checked}',
     staleCacheTag: ' (Offline cache)',
     loadingShort: '...',
     retryLoadBot: 'Retry Bank of Taiwan Rates',
@@ -369,6 +372,7 @@ export const MESSAGES: Record<SupportedLocale, I18nMessages> = {
     refreshTooltip: 'Muat ulang kurs Bank of Taiwan terbaru',
     settingsTooltip: 'Buka Pengaturan',
     botUpdatedTooltip: 'Kurs Bank of Taiwan {date} {time}',
+    botLastCheckedSuffix: ' | Dicek {checked}',
     staleCacheTag: ' (Cache offline)',
     loadingShort: '...',
     retryLoadBot: 'Coba lagi kurs Bank of Taiwan',
@@ -482,6 +486,7 @@ export const MESSAGES: Record<SupportedLocale, I18nMessages> = {
     refreshTooltip: 'Cập nhật tỷ giá Bank of Taiwan mới nhất',
     settingsTooltip: 'Mở Cài đặt',
     botUpdatedTooltip: 'Tỷ giá Bank of Taiwan {date} {time}',
+    botLastCheckedSuffix: ' | Kiểm tra {checked}',
     staleCacheTag: ' (Bộ nhớ đệm)',
     loadingShort: '...',
     retryLoadBot: 'Thử lại tỷ giá Bank of Taiwan',
@@ -595,6 +600,7 @@ export const MESSAGES: Record<SupportedLocale, I18nMessages> = {
     refreshTooltip: 'รีเฟรชอัตราแลกเปลี่ยน Bank of Taiwan ล่าสุด',
     settingsTooltip: 'เปิดการตั้งค่า',
     botUpdatedTooltip: 'อัตรา Bank of Taiwan {date} {time}',
+    botLastCheckedSuffix: ' | ตรวจล่าสุด {checked}',
     staleCacheTag: ' (แคชออฟไลน์)',
     loadingShort: '...',
     retryLoadBot: 'ลองโหลดอัตรา Bank of Taiwan อีกครั้ง',
@@ -708,6 +714,7 @@ export const MESSAGES: Record<SupportedLocale, I18nMessages> = {
     refreshTooltip: '台湾銀行（Bank of Taiwan）の最新レートを再取得',
     settingsTooltip: '設定を開く',
     botUpdatedTooltip: 'Bank of Taiwan レート {date} {time}',
+    botLastCheckedSuffix: '｜最終確認 {checked}',
     staleCacheTag: '（オフライン）',
     loadingShort: '...',
     retryLoadBot: '台湾銀行レートを再試行',
@@ -821,6 +828,7 @@ export const MESSAGES: Record<SupportedLocale, I18nMessages> = {
     refreshTooltip: '대만은행(Bank of Taiwan) 최신 환율 새로고침',
     settingsTooltip: '설정 열기',
     botUpdatedTooltip: 'Bank of Taiwan 고시 {date} {time}',
+    botLastCheckedSuffix: ' | 마지막 확인 {checked}',
     staleCacheTag: ' (오프라인 캐시)',
     loadingShort: '...',
     retryLoadBot: 'Bank of Taiwan 환율 다시 불러오기',
@@ -934,6 +942,7 @@ export const MESSAGES: Record<SupportedLocale, I18nMessages> = {
     refreshTooltip: '立即重新抓取台湾银行最新牌价',
     settingsTooltip: '打开偏好设置页面',
     botUpdatedTooltip: '台湾银行牌价 {date} {time}',
+    botLastCheckedSuffix: '｜上次检查 {checked}',
     staleCacheTag: '（离线缓存）',
     loadingShort: '...',
     retryLoadBot: '重新抓取台银牌价',

@@ -32,7 +32,7 @@
 ## Key Features
 
 - **Multi-Source Real-Time & 5-Year Historical Engine**:
-  - **19 Core Currencies (Bank of Taiwan)**: Real-time Spot & Cash Buy/Sell rates reflecting actual bank exchange costs, with automatic fallback and clear badges for single-mode currencies (e.g., KRW, VND, IDR cash-only; ZAR, SEK spot-only).
+  - **19 Core Currencies (Bank of Taiwan)**: Real-time Spot & Cash Buy/Sell rates reflecting actual bank exchange costs; non-today (weekend/holiday) quotes automatically display a short date prefix (e.g., `10/30 09:25`) with a hover tooltip showing the latest check time, and single-mode currencies (e.g., KRW, VND, IDR cash-only; ZAR, SEK spot-only) automatically fall back with clear badges.
   - **4 Extended Currencies (`MOP`, `INR`, `NOK`, `DKK`)**: Supplemented via `open.er-api.com` international market rates and clearly labeled as **Ref. Mid-Rate**.
   - **Up to 5-Year Historical Trends (Central Bank `BP01D01`)**: Powered by the Central Bank of Taiwan interbank mid-rate daily series (~1,300 trading days), supporting `30D / 90D / 180D / 1Y` plus optional `2Y / 5Y` intervals.
 - **Dynamic FX Trend Timing Insight Card**:

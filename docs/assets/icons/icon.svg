@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e40af" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+    <linearGradient id="pulseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#dbeafe" stop-opacity="0.95" />
+    </linearGradient>
+  </defs>
+
+  <!-- 高對比圓角方形漸層底圖 -->
+  <rect x="4" y="4" width="120" height="120" rx="28" ry="28" fill="url(#bgGrad)" />
+
+  <!-- 細緻匯率走勢脈衝折線 -->
+  <polyline
+    points="18,68 38,58 54,65 76,46 94,52 110,36"
+    fill="none"
+    stroke="url(#pulseGrad)"
+    stroke-width="4.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="110" cy="36" r="4" fill="#dbeafe" />
+
+  <!-- 上半部：NT$ 台幣識別字樣 -->
+  <text
+    x="62"
+    y="54"
+    text-anchor="middle"
+    font-family="Arial, Helvetica, sans-serif"
+    font-weight="900"
+    font-size="34"
+    letter-spacing="-1"
+    fill="#ffffff"
+  >NT$</text>
+
+  <!-- 下半部：雙向換算箭頭 ⇄ -->
+  <g fill="none" stroke="#ffffff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="26" y1="80" x2="96" y2="80" />
+    <polyline points="82,69 97,80 82,91" />
+
+    <line x1="102" y1="101" x2="32" y2="101" />
+    <polyline points="46,90 31,101 46,112" />
+  </g>
+</svg>

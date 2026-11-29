@@ -21,6 +21,7 @@
 3. **Inline `▲ / ▼` Reordering (`handleMoveSlot`)**: Provides compact `22px` up/down buttons in multi-currency mode, swapping `foreignCodes` and `foreignAmounts` while tracking `activeSlotIndex` so the benchmark card, trend chart, and `⇄` swap target update immediately.
 4. **Swapping to `Target ➔ Base` (`⇄`)**: Focuses `activeSlotIndex` using Bank Buy rate and renders quick-switch pills above the top input when multiple favorite currencies are configured.
 5. **Conditional `↺ Reset` (`canReset`)**: Automatically appears beside `⇄` (zero extra vertical height) whenever direction, base amount (`≠ 1000`), edit source, currency order, or fee checkbox differs from saved defaults.
+6. **Smart Header Quote Timestamp (`botTimeDisplay` / `botUpdatedTitle`)**: Compares `botData.updatedDateText` against local today, showing `HH:mm` intraday and `M/D HH:mm` (e.g., `10/30 09:25`) on non-trading days, while the hover tooltip combines the localized BOT quote timestamp with the latest `fetchedAt` check time.
 
 ---
 

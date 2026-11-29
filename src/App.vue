@@ -106,13 +106,55 @@ const foreignSlots = computed<ForeignSlotView[]>(() =>
   }))
 )
 
+function getLocalTodayText(): string {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+function formatEpochHHmm(epochMs: number): string {
+  const dt = new Date(epochMs)
+  const h = String(dt.getHours()).padStart(2, '0')
+  const m = String(dt.getMinutes()).padStart(2, '0')
+  return `${h}:${m}`
+}
+
+const isBotQuoteFromAnotherDay = computed(() => {
+  const dateText = botData.value?.updatedDateText
+  if (!dateText) return false
+  return dateText !== getLocalTodayText()
+})
+
+const botTimeDisplay = computed(() => {
+  const data = botData.value
+  if (!data) return t.value.loadingShort
+  if (isBotQuoteFromAnotherDay.value) {
+    const parts = data.updatedDateText.split('-')
+    if (parts.length === 3) {
+      const mm = Number(parts[1])
+      const dd = Number(parts[2])
+      if (Number.isFinite(mm) && Number.isFinite(dd)) {
+        return `${mm}/${dd} ${data.updatedTimeText}`
+      }
+    }
+  }
+  return data.updatedTimeText
+})
+
 const botUpdatedTitle = computed(() => {
   if (!botData.value) return t.value.loadingShort
   const base = formatI18nText(t.value.botUpdatedTooltip, {
     date: botData.value.updatedDateText,
     time: botData.value.updatedTimeText,
   })
-  return isBotStale.value ? `${base}${t.value.staleCacheTag}` : base
+  const checked = Number.isFinite(botData.value.fetchedAt)
+    ? formatI18nText(t.value.botLastCheckedSuffix, {
+        checked: formatEpochHHmm(botData.value.fetchedAt),
+      })
+    : ''
+  return isBotStale.value ? `${base}${checked}${t.value.staleCacheTag}` : `${base}${checked}`
 })
 
 const trendFromCode = computed(() =>
@@ -494,7 +536,7 @@ onUnmounted(() => {
     <main class="w-[360px] bg-white text-[#0f172a]">
       <!-- 頂部狀態列：品牌 + 即期/現金切換膠囊 + 更新時間 + 刷新與設定捷徑 -->
       <header
-        class="flex items-center justify-between gap-1 border-b border-[#e2e8f0] bg-white px-2.5 py-1.5"
+        class="flex items-center justify-between gap-1 border-b border-[#e2e8f0] bg-white px-2 py-1.5"
       >
         <div class="flex min-w-0 items-center gap-1.5">
           <img
@@ -502,7 +544,7 @@ onUnmounted(() => {
             :alt="t.brandFull"
             class="h-5 w-5 shrink-0 rounded"
           />
-          <span class="shrink-0 text-[13px] font-bold tracking-tight text-[#1e3a8a]">
+          <span class="truncate text-[13px] font-bold tracking-tight text-[#1e3a8a]">
             {{ t.brandShort }}
           </span>
 
@@ -535,13 +577,14 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- 右側：台銀更新時間 + 刷新鈕 + 後台設定頁捷徑 -->
+        <!-- 右側：台銀牌告時間（非今日自動加短日期）+ 刷新鈕 + 後台設定頁捷徑 -->
         <div class="flex shrink-0 items-center gap-0.5">
           <span
-            class="mr-0.5 text-[11px] text-[#64748b] tabular-nums"
+            class="mr-0.5 whitespace-nowrap text-[#64748b] tabular-nums"
+            :class="isBotQuoteFromAnotherDay ? 'text-[10.5px] tracking-tight' : 'text-[11px]'"
             :title="botUpdatedTitle"
           >
-            {{ botData ? botData.updatedTimeText : t.loadingShort }}
+            {{ botTimeDisplay }}
           </span>
           <button
             type="button"
