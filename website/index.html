@@ -1,23 +1,46 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant-TW">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>台幣匯率通｜TWD RatePulse — 台灣銀行即時牌告 × 央行 5 年走勢 Chrome 擴充功能</title>
+    <title>台幣匯率通｜TWD RatePulse — 台灣銀行即時匯率、日圓美元換算與央行 5 年走勢 Chrome 擴充功能</title>
     <meta
       name="description"
-      content="專為台灣日常消費、海外網購、跨境匯款與長期分批換匯設計的多源即時匯率 Chrome 擴充功能。整合台灣銀行牌告、24 種三級貨幣、中央銀行 5 年歷史走勢與 8 國語系動態時機解讀卡片。"
+      content="專為台灣日常消費、海外網購、跨境匯款與長期分批換匯設計的多源即時匯率 Chrome 擴充功能。整合台灣銀行盤中即期／現金牌告、24 種三級貨幣、中央銀行 5 年歷史走勢與 8 國語系動態匯率時機解讀小卡片，零廣告免費使用。"
     />
+    <meta
+      name="keywords"
+      content="台幣匯率通, TWD RatePulse, 台灣銀行匯率, 即時匯率換算, 日圓匯率, 美元匯率, Chrome 擴充功能, 中央銀行歷史匯率, 海外刷卡手續費, 多幣別換算, 印尼盾, 越南盾, 泰銖, Taiwan exchange rate extension"
+    />
+    <meta name="author" content="bruce-yang-422" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="theme-color" content="#2563eb" />
+    <meta name="application-name" content="台幣匯率通｜TWD RatePulse" />
+
+    <!-- Canonical & Multilingual Alternates -->
     <link rel="canonical" href="https://bruce-yang-422.github.io/TWD-RatePulse/" />
+    <link rel="alternate" hreflang="zh-Hant-TW" href="https://bruce-yang-422.github.io/TWD-RatePulse/" />
+    <link rel="alternate" hreflang="en" href="https://bruce-yang-422.github.io/TWD-RatePulse/?lang=en" />
+    <link rel="alternate" hreflang="x-default" href="https://bruce-yang-422.github.io/TWD-RatePulse/" />
+
+    <!-- Open Graph (Facebook / LINE / Discord / LinkedIn) -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:url" content="https://bruce-yang-422.github.io/TWD-RatePulse/" />
     <meta property="og:site_name" content="台幣匯率通｜TWD RatePulse" />
-    <meta property="og:title" content="台幣匯率通｜TWD RatePulse — Real-Time TWD Exchange Rate Chrome Extension" />
+    <meta property="og:title" content="台幣匯率通｜TWD RatePulse — 台灣銀行即時匯率 × 央行 5 年走勢 Chrome 擴充功能" />
     <meta
       property="og:description"
-      content="台灣銀行即期／現金牌告、24 種貨幣、央行 5 年走勢圖與 8 國語系匯率時機解讀小卡片，點開工具列一秒完成換算。"
+      content="台灣銀行即期／現金牌告、24 種貨幣、央行 5 年走勢圖與 8 國語系匯率時機解讀小卡片，點開瀏覽器工具列一秒完成換算。"
     />
     <meta property="og:image" content="https://bruce-yang-422.github.io/TWD-RatePulse/assets/icons/icon-128.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="128" />
+    <meta property="og:image:height" content="128" />
+    <meta property="og:image:alt" content="台幣匯率通｜TWD RatePulse 品牌標誌" />
+
+    <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="台幣匯率通｜TWD RatePulse — Real-Time TWD Exchange Rate Chrome Extension" />
     <meta
@@ -25,17 +48,110 @@
       content="台灣銀行即期／現金牌告、24 種貨幣、央行 5 年走勢圖與 8 國語系匯率時機解讀小卡片，點開工具列一秒完成換算。"
     />
     <meta name="twitter:image" content="https://bruce-yang-422.github.io/TWD-RatePulse/assets/icons/icon-128.png" />
+    <meta name="twitter:image:alt" content="TWD RatePulse Extension Icon" />
+
+    <!-- Icons & Stylesheet -->
     <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/icon-32.png" />
     <link rel="apple-touch-icon" href="./assets/icons/icon-128.png" />
     <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- Structured Data (JSON-LD: WebSite + SoftwareApplication + FAQPage) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://bruce-yang-422.github.io/TWD-RatePulse/#website",
+            "url": "https://bruce-yang-422.github.io/TWD-RatePulse/",
+            "name": "台幣匯率通｜TWD RatePulse",
+            "alternateName": ["TWD RatePulse", "台幣匯率通"],
+            "inLanguage": ["zh-Hant-TW", "en"]
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://bruce-yang-422.github.io/TWD-RatePulse/#software",
+            "name": "台幣匯率通｜TWD RatePulse",
+            "alternateName": ["TWD RatePulse", "台幣匯率通"],
+            "description": "專為台灣日常消費、海外網購、跨境匯款與長期分批換匯設計的多源即時匯率 Chrome 擴充功能，結合台灣銀行即期／現金牌告、24 種三級貨幣、中央銀行 5 年歷史走勢與 8 國語系動態時機解讀小卡片。",
+            "url": "https://bruce-yang-422.github.io/TWD-RatePulse/",
+            "downloadUrl": "https://github.com/bruce-yang-422/TWD-RatePulse/releases/download/v1.0.0/twd-rate-pulse-v1.0.0.zip",
+            "softwareVersion": "1.0.0",
+            "applicationCategory": "FinanceApplication",
+            "applicationSubCategory": "BrowserExtension",
+            "operatingSystem": "Google Chrome, Microsoft Edge, Brave, Arc (Chromium)",
+            "browserRequirements": "Chromium Manifest V3",
+            "image": "https://bruce-yang-422.github.io/TWD-RatePulse/assets/icons/icon-128.png",
+            "inLanguage": ["zh-TW", "en", "id", "vi", "th", "ja", "ko", "zh-CN"],
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "TWD"
+            },
+            "featureList": [
+              "台灣銀行 19 種核心外幣即期與現金買賣即時牌告",
+              "延伸 4 種國際參考貨幣（MOP / INR / NOK / DKK）共 24 種三級內建貨幣",
+              "中央銀行 BP01D01 最長 5 年（1,300 營業日）原生 Retina Canvas 走勢圖",
+              "8 國語系動態匯率時機解讀小卡片（固定基準貨幣與動態目標幣別）",
+              "可自訂基準貨幣與 1～5 種目標貨幣同步換算、2×3 海外手續費快選",
+              "Chrome Manifest V3 白名單代理、零廣告與零使用者追蹤"
+            ],
+            "author": {
+              "@type": "Person",
+              "name": "bruce-yang-422",
+              "url": "https://github.com/bruce-yang-422"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://bruce-yang-422.github.io/TWD-RatePulse/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "為什麼晚上或週末時，右上角的台銀時間停在 09:25 或顯示日期（如 10/30 09:25）？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "右上角誠實顯示的是「台灣銀行最後一次實際掛牌時間」（來自 CSV 標頭）。台銀僅於營業日盤中更新牌告，夜間與週末假日休市時不會換盤；當牌告非今日時系統會自動加上簡短日期，滑鼠移至時間上方即可看到「上次檢查時間」，確認剛剛有成功連線更新。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "如果我平常習慣以美元、日圓或其他貨幣計價，可以更改基準貨幣嗎？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "可以！點擊彈窗右上角 ⚙ 進入後台設定頁，在「基準貨幣」欄位即可自由切換為 24 種內建貨幣的任一種（預設為新臺幣 TWD），走勢圖與匯率時機解讀小卡片也會自動同步以你設定的基準貨幣計算。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "擴充功能會收集我的瀏覽紀錄或換算資料嗎？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "完全不會。本專案採 Manifest V3 最小權限原則，僅宣告 storage 與三個公開金融資料源網址（台灣銀行、中央銀行、open.er-api.com），不存取任何網頁內容，所有偏好設定與快取皆僅存在你電腦的 chrome.storage.local 中。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "支援 Edge、Brave 或 Arc 瀏覽器嗎？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "完全支援！只要是 Chromium 核心瀏覽器（Chrome、Edge、Brave、Arc、Vivaldi 等），皆可透過擴充功能管理頁面的「開發人員模式 → 載入未封裝項目」直接安裝使用。"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <!-- Top Sticky Navbar -->
     <header class="site-header">
       <div class="container nav-inner">
         <a href="#" class="brand-link">
-          <img src="./assets/icons/icon.svg" alt="台幣匯率通｜TWD RatePulse" />
+          <img src="./assets/icons/icon.svg" alt="台幣匯率通｜TWD RatePulse 標誌" width="32" height="32" decoding="async" />
           <span>台幣匯率通｜TWD RatePulse</span>
         </a>
 
@@ -138,7 +254,7 @@
               <!-- Sim Header -->
               <div class="sim-header">
                 <div class="sim-brand">
-                  <img src="./assets/icons/icon-32.png" alt="Logo" />
+                  <img src="./assets/icons/icon-32.png" alt="台幣匯率通圖示" width="20" height="20" decoding="async" />
                   <span id="simBrandName" class="sim-brand-name">台幣匯率通</span>
                   <div class="sim-mode-toggle" role="group" aria-label="Rate Mode">
                     <button id="simSpotBtn" type="button" class="active">即期(網銀)</button>
@@ -449,7 +565,14 @@
           </div>
 
           <div class="arch-card">
-            <img src="./assets/svg/sources-flow.svg" alt="Multi-source Chrome Extension MV3 Architecture" />
+            <img
+              src="./assets/svg/sources-flow.svg"
+              alt="台幣匯率通｜TWD RatePulse 三大公開金融資料源與 Chrome Manifest V3 隱私架構流程圖"
+              width="880"
+              height="260"
+              loading="lazy"
+              decoding="async"
+            />
 
             <div class="arch-stats">
               <div>
@@ -588,7 +711,7 @@
         <div class="footer-top">
           <div>
             <div class="footer-brand">
-              <img src="./assets/icons/icon.svg" alt="TWD RatePulse Logo" />
+              <img src="./assets/icons/icon.svg" alt="台幣匯率通｜TWD RatePulse 標誌" width="30" height="30" loading="lazy" decoding="async" />
               <span>台幣匯率通｜TWD RatePulse</span>
             </div>
             <p style="margin:8px 0 0; font-size:13.5px; color:#94a3b8; max-width:460px;" data-i18n="footerDesc">
@@ -610,6 +733,12 @@
       </div>
     </footer>
 
+    <noscript>
+      <p style="margin:0; padding:10px 16px; text-align:center; font-size:13px; background:#eff6ff; color:#1e3a8a;">
+        啟用 JavaScript 即可體驗互動匯率模擬器與 8 國語系即時預覽；您仍可直接下載安裝
+        <a href="https://github.com/bruce-yang-422/TWD-RatePulse/releases/tag/v1.0.0" style="text-decoration:underline; font-weight:700;">v1.0.0</a>。
+      </p>
+    </noscript>
     <script src="./js/main.js" defer></script>
   </body>
 </html>

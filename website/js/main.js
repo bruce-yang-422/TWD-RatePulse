@@ -809,9 +809,29 @@
   /* ------------------------------------------------------------------------
      5. Apply Page Language & 8-Language Showcase
      ------------------------------------------------------------------------ */
+  const PAGE_META = {
+    'zh-TW': {
+      htmlLang: 'zh-Hant-TW',
+      title: '台幣匯率通｜TWD RatePulse — 台灣銀行即時匯率、日圓美元換算與央行 5 年走勢 Chrome 擴充功能',
+      description:
+        '專為台灣日常消費、海外網購、跨境匯款與長期分批換匯設計的多源即時匯率 Chrome 擴充功能。整合台灣銀行盤中即期／現金牌告、24 種三級貨幣、中央銀行 5 年歷史走勢與 8 國語系動態匯率時機解讀小卡片，零廣告免費使用。',
+    },
+    en: {
+      htmlLang: 'en',
+      title: 'TWD RatePulse — Real-Time Bank of Taiwan FX Rates & 5-Year Central Bank Trends Chrome Extension',
+      description:
+        'Multi-source real-time TWD exchange rate Chrome Extension combining Bank of Taiwan spot/cash quotes, 24 tiered currencies, 5-year Central Bank historical charts, and an 8-language FX timing insight card. Free, zero ads, no tracking.',
+    },
+  };
+
   function applyPageLanguage(lang) {
     pageLang = lang === 'en' ? 'en' : 'zh-TW';
-    document.documentElement.lang = pageLang;
+    const meta = PAGE_META[pageLang];
+    document.documentElement.lang = meta.htmlLang;
+    document.title = meta.title;
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl) descEl.setAttribute('content', meta.description);
+
     const dict = PAGE_I18N[pageLang];
 
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
@@ -1000,7 +1020,17 @@
       });
     });
 
-    // 5) Initial page language
+    // 5) Initial page language (?lang=en / ?lang=zh-TW takes precedence for SEO hreflang)
+    let queryLang = null;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const rawLang = (params.get('lang') || '').toLowerCase();
+      if (rawLang === 'en') queryLang = 'en';
+      else if (rawLang === 'zh-tw' || rawLang === 'zh') queryLang = 'zh-TW';
+    } catch (_) {
+      // ignore
+    }
+
     let savedLang = null;
     try {
       savedLang = localStorage.getItem('twdRatePulseLandingLang');
@@ -1008,6 +1038,6 @@
       // ignore
     }
     const browserIsEn = (navigator.language || '').toLowerCase().startsWith('en');
-    applyPageLanguage(savedLang || (browserIsEn ? 'en' : 'zh-TW'));
+    applyPageLanguage(queryLang || savedLang || (browserIsEn ? 'en' : 'zh-TW'));
   });
 })();

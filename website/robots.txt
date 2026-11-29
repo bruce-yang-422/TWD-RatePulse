@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bruce-yang-422.github.io/TWD-RatePulse/sitemap.xml
