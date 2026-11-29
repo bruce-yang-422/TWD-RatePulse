@@ -178,13 +178,13 @@ const insightBadgeClass = computed(() => {
   return 'bg-slate-600 text-white'
 })
 
-// 360px 寬度視窗內之 Canvas 邏輯尺寸（保留 30px 時機解讀卡片後，2 貨幣展開仍 < 600px 無卷軸）
+// 360px 寬度視窗內之 Canvas 邏輯尺寸（保留 28px 時機解讀卡片後，2 貨幣展開仍穩低於 Chrome 600px 上限無卷軸）
 const CANVAS_WIDTH = 332
-const CANVAS_HEIGHT = 96
+const CANVAS_HEIGHT = 88
 const PAD_LEFT = 54
 const PAD_RIGHT = 10
-const PAD_TOP = 8
-const PAD_BOTTOM = 19
+const PAD_TOP = 6
+const PAD_BOTTOM = 17
 
 function formatAxisRate(val: number): string {
   if (!Number.isFinite(val)) return ''
@@ -415,7 +415,7 @@ onMounted(() => {
     <!-- 折疊觸發列 -->
     <button
       type="button"
-      class="flex w-full cursor-pointer items-center justify-between px-3.5 py-2 text-[13.5px] font-medium text-[#334155] transition-colors hover:bg-[#f1f5f9]"
+      class="flex w-full cursor-pointer items-center justify-between px-3.5 py-1.5 text-[13.5px] font-medium text-[#334155] transition-colors hover:bg-[#f1f5f9]"
       @click="emit('toggle')"
     >
       <span class="flex min-w-0 items-center gap-1.5">
@@ -442,12 +442,12 @@ onMounted(() => {
     <!-- 展開面板 -->
     <div
       v-if="expanded"
-      class="border-t border-[#e2e8f0] bg-white px-3.5 pt-2 pb-2"
+      class="border-t border-[#e2e8f0] bg-white px-3.5 pt-1.5 pb-1.5"
     >
       <!-- 多幣別時：頂部外幣切換膠囊 -->
       <div
         v-if="currencyTabs.length > 1"
-        class="mb-1.5 flex flex-wrap items-center gap-1.5"
+        class="mb-1 flex flex-wrap items-center gap-1.5"
       >
         <span class="text-[11px] text-[#64748b]">{{ t.viewTrendLabel }}</span>
         <button
@@ -467,7 +467,7 @@ onMounted(() => {
       </div>
 
       <!-- 第 1 列：Hover 讀數 或 漲跌幅 + 中間價說明 -->
-      <div class="mb-1.5 flex items-center justify-between gap-2 text-[12px] tabular-nums">
+      <div class="mb-1 flex items-center justify-between gap-2 text-[12px] tabular-nums">
         <div class="min-w-0 truncate font-medium">
           <template v-if="hoveredPoint">
             <span class="text-[#0f172a]">
@@ -492,7 +492,7 @@ onMounted(() => {
       </div>
 
       <!-- 第 2 列：區間切換膠囊 -->
-      <div class="mb-1.5 flex items-center justify-between rounded-md bg-[#f1f5f9] p-0.5 text-[11.5px]">
+      <div class="mb-1 flex items-center justify-between rounded-md bg-[#f1f5f9] p-0.5 text-[11.5px]">
         <button
           v-for="opt in rangeOptions"
           :key="opt.days"
@@ -540,7 +540,7 @@ onMounted(() => {
         </div>
 
         <!-- 目前匯率在區間中的相對位置進度條 -->
-        <div class="mb-1 flex items-center gap-1.5">
+        <div class="mb-0.5 flex items-center gap-1.5">
           <span class="text-[10.5px] text-[#94a3b8]">{{ t.barLow }}</span>
           <div class="relative h-1.5 flex-1 rounded-full bg-slate-100">
             <div
@@ -572,10 +572,10 @@ onMounted(() => {
           />
         </div>
 
-        <!-- 固定基於 1 [基準貨幣] 兌目標幣區間位置之單行緊湊「匯率時機解讀小卡片」（高 30px） -->
+        <!-- 固定基於 1 [基準貨幣] 兌目標幣區間位置之單行緊湊「匯率時機解讀小卡片」（高 28px） -->
         <div
           v-if="trendInsight"
-          class="mt-1 flex h-[30px] items-center gap-1.5 rounded-md border px-2 text-[11px] leading-none"
+          class="mt-1 flex h-[28px] items-center gap-1.5 rounded-md border px-2 text-[11px] leading-none"
           :class="insightCardClass"
           :title="`${activeRangeLabel} · ${trendInsight.tooltip}`"
         >

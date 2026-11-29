@@ -307,17 +307,17 @@ onMounted(async () => {
     <div class="mx-auto max-w-[700px] px-5 py-8">
       <!-- 頂部品牌標題列 -->
       <header class="mb-6 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3.5">
           <img
-            src="/icons/icon-48.png"
+            src="/icons/icon-128.png"
             :alt="t.brandFull"
-            class="h-11 w-11 rounded-xl shadow-sm"
+            class="h-[72px] w-[72px] shrink-0 drop-shadow-xs"
           />
           <div>
-            <h1 class="text-[22px] font-bold tracking-tight text-[#0f172a]">
+            <h1 class="text-[22px] leading-tight font-bold tracking-tight text-[#0f172a]">
               {{ t.optionsTitle }}
             </h1>
-            <p class="mt-0.5 text-[13.5px] text-[#64748b]">
+            <p class="mt-1 text-[13.5px] leading-snug text-[#64748b]">
               {{ t.optionsSubtitle }}
             </p>
           </div>

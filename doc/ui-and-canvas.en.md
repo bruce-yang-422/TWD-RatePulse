@@ -2,7 +2,7 @@
 
 > **Language**: [繁體中文](./ui-and-canvas.md) | **English**
 
-> This document covers the multi-currency reactive state machine, customizable base currency handling, 8-language search & formatting, zero-dependency Retina HTML5 `<canvas>` rendering, the `30px` FX trend timing insight card, and multi-entry Chrome Extension packaging.
+> This document covers the multi-currency reactive state machine, customizable base currency handling, 8-language search & formatting, zero-dependency Retina HTML5 `<canvas>` rendering, the `28px` FX trend timing insight card, and multi-entry Chrome Extension packaging.
 
 ## Multi-Currency Bidirectional State Machine (`App.vue` + `QuickConverter.vue`)
 
@@ -39,7 +39,7 @@ Integrated into Naive UI `<n-input-number>` via `:format` and `:parse` from `bot
 
 ---
 
-## Native HTML5 `<canvas>` Chart & `30px` Timing Insight Card (`TrendSection.vue`)
+## Native HTML5 `<canvas>` Chart & `28px` Timing Insight Card (`TrendSection.vue`)
 
 Built natively with the Canvas 2D API to strictly satisfy Manifest V3 CSP (no external CDN) and minimize bundle footprint:
 
@@ -50,7 +50,7 @@ canvas.width = CANVAS_WIDTH * dpr
 canvas.height = CANVAS_HEIGHT * dpr
 ctx.scale(dpr, dpr)
 ```
-- **Precision Height Budget**: Uses a **`332 × 96`** CSS canvas (`PAD_BOTTOM = 19`) paired with the **`30px` single-line timing insight card** and source caption below, rendered via direct `v-if="expanded"` (no CSS height animation) so 1–2 expanded currencies stay cleanly below Chrome's `600px` popup ceiling without transient vertical scrollbars.
+- **Precision Height Budget**: Uses a **`332 × 88`** CSS canvas (`PAD_BOTTOM = 17`) paired with the **`28px` single-line timing insight card** and source caption below, rendered via direct `v-if="expanded"` (no CSS height animation) so 1–2 expanded currencies (~`567px`) stay safely below Chrome's `600px` popup ceiling without transient vertical scrollbars.
 - In multi-currency mode, quick-switch pills appear above the chart so users can switch the active trend currency in one click.
 
 ### 2. Visual Semantics & Interactive Crosshair

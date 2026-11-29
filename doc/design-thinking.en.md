@@ -32,7 +32,7 @@ With over 1 million international residents, professionals, and students living 
 
 ## UX Craft Behind the FX Trend Timing Insight Card
 
-Even with a clean trend line, users often hesitate over whether a low point means "cheap to buy" or "expensive to buy." Beneath the Canvas chart sits a compact `30px` single-line insight card built on four deliberate UX choices:
+Even with a clean trend line, users often hesitate over whether a low point means "cheap to buy" or "expensive to buy." Beneath the Canvas chart sits a compact `28px` single-line insight card built on four deliberate UX choices:
 
 1. **Always Anchored to `1 [Base Currency] ➔ [Target Currency]`**: Even when the user clicks `⇄` to reverse the chart direction, the insight card still evaluates the Base Currency's relative strength so interpretations never flip unexpectedly:
    - **`>= 70%` (Strong — warm rose)**: Base currency is near its interval high; buying the target currency is cheaper and favors imports.
@@ -40,7 +40,7 @@ Even with a clean trend line, users often hesitate over whether a low point mean
    - **`<= 30%` (Weak — soft emerald)**: Base currency is near its interval low; buying the target currency is pricier and favors exports.
 2. **Dynamic Timeframe Prefix**: Mirrors the user's active chart interval (`30D / 90D / 180D / 1Y / 2Y / 5Y`) right inside the badge—such as **`[ 30D · TWD Weak ]`** or **`[ 1Y · TWD Strong ]`**—serving both short-term shopping and long-term FX savings simultaneously.
 3. **Dynamic Target Currency Label (No Ambiguous "Overseas" Wording)**: Across 8 languages and diverse user backgrounds, "abroad/overseas" is ambiguous and overly shopping-centric. Injecting the active target currency directly (e.g., **`Pricier to buy JPY · Good for exports`**, **`買日圓變貴 · 有利出口`**) is shorter, clearer, and covers cash exchange, FX deposits, policies, shopping, and remittances equally well.
-4. **Toggleable & Scroll-Free**: Trimming Canvas height to `96px` makes room for the `30px` card while keeping 1–2 expanded currencies below `600px`, paired with a dedicated Settings toggle (`Show trend timing insight card`).
+4. **Toggleable & Scroll-Free**: Trimming Canvas height to `88px` and tightening row spacing makes room for the `28px` card so 1–2 expanded currencies (including the card and CBC caption) sit comfortably around `567px` (below Chrome's `600px` popup ceiling), paired with a dedicated Settings toggle (`Show trend timing insight card`).
 
 ---
 
@@ -70,4 +70,4 @@ Search matches **all 8 localized names**, Traditional/Simplified Chinese aliases
 - **Benchmark Card Auto-Flip**: Displays `1 TWD = 4.7824 JPY` in `Base ➔ Target` and flips to `1 USD = 32.865 TWD` when swapped to `Target ➔ Base`.
 - **Whole-Number Formatting for Large Denominations**: Rounds `JPY`, `KRW`, `VND`, and `IDR` to integers with thousand separators (`694,444`); keeps 2 decimal places for other currencies.
 - **Multi-Currency `▲ / ▼` Reordering & `↺ Reset`**: Track 1–5 target currencies simultaneously, promote any row via `▲ / ▼` to drive the benchmark card, trend chart, and `⇄` swap target, and reset to defaults in one click via `↺`.
-- **Scroll-Free Compact Height**: Carefully budgeted `360px` layout keeps 1–2 currencies with expanded charts and the `30px` timing insight card under Chrome's `600px` popup ceiling without vertical scrollbars.
+- **Scroll-Free Compact Height**: Carefully budgeted `360px` layout keeps 1–2 currencies with expanded charts, the `28px` timing insight card, and source caption around `567px`—comfortably under Chrome's `600px` popup ceiling without vertical scrollbars.

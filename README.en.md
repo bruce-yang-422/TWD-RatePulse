@@ -36,7 +36,7 @@
   - **4 Extended Currencies (`MOP`, `INR`, `NOK`, `DKK`)**: Supplemented via `open.er-api.com` international market rates and clearly labeled as **Ref. Mid-Rate**.
   - **Up to 5-Year Historical Trends (Central Bank `BP01D01`)**: Powered by the Central Bank of Taiwan interbank mid-rate daily series (~1,300 trading days), supporting `30D / 90D / 180D / 1Y` plus optional `2Y / 5Y` intervals.
 - **Dynamic FX Trend Timing Insight Card**:
-  - A compact `30px` single-line card right beneath the `<canvas>` trend chart that always evaluates relative range position (`positionPct`) on **`1 [Base Currency] ➔ [Target Currency]`** across the active interval: `>= 70%` strong (warm rose), `31%–69%` range-bound (neutral slate), and `<= 30%` weak (soft emerald).
+  - A compact `28px` single-line card right beneath the `<canvas>` trend chart that always evaluates relative range position (`positionPct`) on **`1 [Base Currency] ➔ [Target Currency]`** across the active interval: `>= 70%` strong (warm rose), `31%–69%` range-bound (neutral slate), and `<= 30%` weak (soft emerald).
   - Dynamically injects the **active interval prefix** and **target currency name/code** (e.g., `[ 30D · TWD Weak ] Pricier to buy JPY · Good for exports` or `[ 1Y · TWD Strong ] Cheaper to buy USD · Good for imports`), stays accurate even when direction is swapped (`⇄`), supports all 8 languages, and can be toggled in Settings.
 - **8-Language i18n & Customizable Base Currency**:
   - Includes native Chrome `_locales` plus instant in-app switching across **8 languages**: Traditional Chinese (`zh-TW`), English (`en`), Indonesian (`id`), Vietnamese (`vi`), Thai (`th`), Japanese (`ja`), Korean (`ko`), and Simplified Chinese (`zh-CN`). Auto-detects browser locale by default while allowing free manual override in Settings.
@@ -180,7 +180,7 @@ For deep-dives into product decisions, API normalization, i18n, and Canvas rende
 
 - **[Product Design Thinking & Taiwan FX Scenarios](./doc/design-thinking.en.md)** — Multi-source rationale, 8-language & neutral base currency design, FX timing insight copy strategy, 3-tier 24-currency catalog, 4 conversion safeguards, and 2×3 fee presets.
 - **[System Architecture, Multi-Source Parsing & Caching](./doc/architecture.en.md)** — MV3 Background Service Worker proxy, Bank of Taiwan CSV + `open.er-api.com` merge, Central Bank `USD/XXX` normalization, Chrome `_locales`, and tiered caching.
-- **[Frontend State Machine, Native Canvas Chart & Packaging](./doc/ui-and-canvas.en.md)** — Multi-currency reactivity, inline `▲/▼` reordering, multilingual search, thousand-separator formatting, Retina Canvas rendering, 30px insight card math, and zero-dependency ZIP packaging.
+- **[Frontend State Machine, Native Canvas Chart & Packaging](./doc/ui-and-canvas.en.md)** — Multi-currency reactivity, inline `▲/▼` reordering, multilingual search, thousand-separator formatting, Retina Canvas rendering, 28px insight card math, and zero-dependency ZIP packaging.
 
 ---
 

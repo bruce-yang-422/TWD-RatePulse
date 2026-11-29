@@ -2,7 +2,7 @@
 
 > **語言切換**：**繁體中文** | [English](./ui-and-canvas.en.md)
 
-> 本文件說明前端多幣別聯動狀態管理、可自訂基準貨幣、8 語系搜尋選單、無干擾千分位輸入格式化、零依賴高解析度 HTML5 `<canvas>` 折線圖與 `30px` 匯率時機解讀卡片運算，以及 Chrome Extension 多頁建置與純 Node ZIP 打包設計。
+> 本文件說明前端多幣別聯動狀態管理、可自訂基準貨幣、8 語系搜尋選單、無干擾千分位輸入格式化、零依賴高解析度 HTML5 `<canvas>` 折線圖與 `28px` 匯率時機解讀卡片運算，以及 Chrome Extension 多頁建置與純 Node ZIP 打包設計。
 
 ## 多幣別雙向換算狀態機 (`App.vue` + `QuickConverter.vue`)
 
@@ -39,7 +39,7 @@
 
 ---
 
-## 原生 HTML5 `<canvas>` 走勢圖與 `30px` 時機解讀卡片 (`TrendSection.vue`)
+## 原生 HTML5 `<canvas>` 走勢圖與 `28px` 時機解讀卡片 (`TrendSection.vue`)
 
 為符合 Manifest V3 CSP（禁止外部 CDN）並維持輕量 Bundle，本專案手寫原生 Canvas 折線圖並內嵌緊湊單行解讀卡片：
 
@@ -50,7 +50,7 @@ canvas.width = CANVAS_WIDTH * dpr
 canvas.height = CANVAS_HEIGHT * dpr
 ctx.scale(dpr, dpr)
 ```
-- **精準高度配置**：Canvas 邏輯尺寸採 **`332 × 96`**（`PAD_BOTTOM = 19`），下方配置 **`30px` 單行圓角時機解讀卡片** 與資料來源列，並以直接條件渲染（`v-if="expanded"`）取代高度過渡動畫，避免 Chrome 彈窗高度重算時產生假性卷軸，確保 1～2 種目標貨幣展開後仍低於 `600px` 硬上限。
+- **精準高度配置**：Canvas 邏輯尺寸採 **`332 × 88`**（`PAD_BOTTOM = 17`），下方配置 **`28px` 單行圓角時機解讀卡片** 與資料來源列，並以直接條件渲染（`v-if="expanded"`）取代高度過渡動畫，避免 Chrome 彈窗高度重算時產生假性卷軸，確保 1～2 種目標貨幣展開後（約 `567px`）穩穩低於 `600px` 硬上限。
 - 多幣別模式下，展開後頂部自動呈現外幣切換膠囊，一眼辨識並切換當前走勢圖幣別。
 
 ### 2. 台灣金融視覺語意與互動準星

@@ -42,7 +42,7 @@ const localizedRateLabel = computed(() => {
 
 <template>
   <div
-    class="mx-3 mt-2 rounded-lg border border-blue-100 bg-gradient-to-r from-blue-50/90 to-slate-50/70 px-3 py-1.5"
+    class="mx-3 mt-1.5 rounded-lg border border-blue-100 bg-gradient-to-r from-blue-50/90 to-slate-50/70 px-3 py-1"
   >
     <div class="flex items-center justify-between gap-2">
       <!-- 基準貨幣 ➔ 目標貨幣：1 BASE = ? TARGET；交換後對調為 1 TARGET = ? BASE -->

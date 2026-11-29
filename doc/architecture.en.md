@@ -87,7 +87,7 @@ To solve this cleanly, all external requests are routed through the **Background
 | `12` | `本行賣出 → 現金` | `cashSell` | Buying foreign banknotes at bank counter with TWD |
 | `13` | `本行賣出 → 即期` | `spotSell` | Buying foreign currency in online account with TWD |
 
-- **Quote Timestamp**: Parsed from `Content-Disposition` (`ExchangeRate@YYYYMMDDHHmm.csv`) with graceful fallback to local fetch time.
+- **Quote Timestamp**: Parsed directly from `Content-Disposition` (`ExchangeRate@YYYYMMDDHHmm.csv`) with fallback to local fetch time. Because this reflects Bank of Taiwan's actual published quote time, after-hours and weekend refreshes accurately retain the latest market quote timestamp until the next business day opens.
 - **Single-Mode Fallback**: Currencies quoted in only one mode at BOT (`KRW / VND / MYR / PHP / IDR` cash-only; `ZAR / SEK` spot-only) normalize `0` / `-` to `null` and automatically fall back via `resolveEffectiveBankRate()` with `usedFallback: true`.
 
 ### 2. Extended Currencies (`MOP / INR / NOK / DKK`) & Flexible Base Currency

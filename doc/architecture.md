@@ -87,7 +87,7 @@ flowchart TB
 | `12` | `本行賣出 → 現金` | `cashSell` | 臨櫃以台幣買外幣現鈔 |
 | `13` | `本行賣出 → 即期` | `spotSell` | 網銀以台幣買外幣存入帳戶 |
 
-- **牌告時間萃取**：由 `Content-Disposition`（如 `ExchangeRate@202611290925.csv`）精準解析台灣銀行牌告更新時間（`09:25`），無法解析時自動退回本機時間。
+- **牌告時間萃取**：由 `Content-Disposition`（如 `ExchangeRate@202611290925.csv`）精準解析台灣銀行實際掛牌時間（`09:25`），無法解析時自動退回本機時間；非營業時段（夜間／例假日）台銀伺服器維持最後一盤報價，因此即使 5 分鐘快取到期重抓，時間仍誠實顯示最後掛牌時刻。
 - **單邊缺值自動備援**：`KRW / VND / MYR / PHP / IDR` 僅有現金牌告、`ZAR / SEK` 僅有即期牌告，解析 `0` 或 `-` 為 `null` 後，由 `resolveEffectiveBankRate()` 自動降級改用有效欄位並回傳 `usedFallback: true`。
 
 ### 2. 延伸 4 種非台銀掛牌貨幣 (`MOP / INR / NOK / DKK`) 與彈性基準貨幣

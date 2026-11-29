@@ -114,12 +114,12 @@ const estimatedFeeTwd = computed(() => {
 </script>
 
 <template>
-  <section class="px-3 py-2">
+  <section class="px-3 py-1.5">
     <!-- 模式 A：TWD ➔ 外幣（單外幣或多組關注外幣同時換算） -->
     <template v-if="isBuyingForeign">
       <!-- 上列：來源基準貨幣 -->
       <div
-        class="converter-row flex h-[40px] items-center rounded-lg border border-[#dadce0] bg-white transition-all focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15"
+        class="converter-row flex h-[38px] items-center rounded-lg border border-[#dadce0] bg-white transition-all focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15"
       >
         <div class="w-[146px] shrink-0 pl-1">
           <n-input-number
@@ -153,7 +153,7 @@ const estimatedFeeTwd = computed(() => {
       </div>
 
       <!-- 中軸交換鈕、回復預設鈕與海外刷卡手續費列 -->
-      <div class="my-1.5 flex items-center justify-between gap-2 px-0.5">
+      <div class="my-1 flex items-center justify-between gap-2 px-0.5">
         <div class="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
@@ -203,11 +203,11 @@ const estimatedFeeTwd = computed(() => {
       </div>
 
       <!-- 下列：1 或多個目標外幣輸入列 -->
-      <div class="flex flex-col gap-1.5">
+      <div class="flex flex-col gap-1">
         <div
           v-for="(slot, idx) in foreignSlots"
           :key="`${idx}-${slot.code}`"
-          class="converter-row flex h-[40px] items-center rounded-lg border bg-white transition-all focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15"
+          class="converter-row flex h-[38px] items-center rounded-lg border bg-white transition-all focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15"
           :class="
             isMultiCurrency && idx === activeSlotIndex
               ? 'border-[#93c5fd] border-l-[3px] border-l-[#2563eb] bg-blue-50/20'
@@ -302,7 +302,7 @@ const estimatedFeeTwd = computed(() => {
 
       <!-- 上列：來源外幣 -->
       <div
-        class="converter-row flex h-[40px] items-center rounded-lg border border-[#dadce0] bg-white transition-all focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15"
+        class="converter-row flex h-[38px] items-center rounded-lg border border-[#dadce0] bg-white transition-all focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15"
       >
         <div class="w-[146px] shrink-0 pl-1">
           <n-input-number
@@ -342,7 +342,7 @@ const estimatedFeeTwd = computed(() => {
       </div>
 
       <!-- 中軸交換鈕、回復預設鈕與銀行回售提示 -->
-      <div class="my-1.5 flex items-center justify-between gap-2 px-0.5">
+      <div class="my-1 flex items-center justify-between gap-2 px-0.5">
         <div class="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
@@ -374,7 +374,7 @@ const estimatedFeeTwd = computed(() => {
 
       <!-- 下列：換回基準貨幣結果 -->
       <div
-        class="converter-row flex h-[40px] items-center rounded-lg border border-[#dadce0] bg-white transition-all focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15"
+        class="converter-row flex h-[38px] items-center rounded-lg border border-[#dadce0] bg-white transition-all focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15"
       >
         <div class="w-[146px] shrink-0 pl-1">
           <n-input-number
