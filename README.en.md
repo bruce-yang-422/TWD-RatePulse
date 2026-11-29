@@ -21,6 +21,10 @@
     </a>
   </p>
   <p>
+    <a href="https://bruce-yang-422.github.io/TWD-RatePulse/">
+      <img src="https://img.shields.io/badge/Live%20Website%20%26%20Demo-GitHub%20Pages-059669?style=for-the-badge&logo=githubpages&logoColor=white" alt="Open Live Website and Interactive Demo" />
+    </a>
+    &nbsp;
     <a href="https://github.com/bruce-yang-422/TWD-RatePulse/releases/download/v1.0.0/twd-rate-pulse-v1.0.0.zip">
       <img src="https://img.shields.io/badge/Download%20Latest-twd--rate--pulse--v1.0.0.zip-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Download twd-rate-pulse-v1.0.0.zip" />
     </a>
@@ -112,6 +116,7 @@ twd_rate_pulse/
 │   └── icons/                      # Vector logo (icon.svg) and 16/32/48/128px PNG icons
 ├── scripts/zip-release.js          # Packs dist/ into releases/twd-rate-pulse-v{version}.zip
 ├── doc/                            # Bilingual technical & design docs (*.md / *.en.md)
+├── docs/                           # GitHub Pages product landing site & interactive demo (index.html / css / js / assets)
 ├── src/
 │   ├── background.ts               # MV3 Background Service Worker (allowlisted fetch proxy)
 │   ├── i18n/                       # 8-language UI dictionary, locale detection & 24 currency names

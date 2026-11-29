@@ -21,6 +21,10 @@
     </a>
   </p>
   <p>
+    <a href="https://bruce-yang-422.github.io/TWD-RatePulse/">
+      <img src="https://img.shields.io/badge/產品官網與互動體驗-GitHub%20Pages-059669?style=for-the-badge&logo=githubpages&logoColor=white" alt="前往產品官網與互動體驗" />
+    </a>
+    &nbsp;
     <a href="https://github.com/bruce-yang-422/TWD-RatePulse/releases/download/v1.0.0/twd-rate-pulse-v1.0.0.zip">
       <img src="https://img.shields.io/badge/下載最新版-twd--rate--pulse--v1.0.0.zip-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white" alt="下載 twd-rate-pulse-v1.0.0.zip" />
     </a>
@@ -112,6 +116,7 @@ twd_rate_pulse/
 │   └── icons/                      # 品牌向量 Logo (icon.svg) 與 16/32/48/128px PNG
 ├── scripts/zip-release.js          # 自動讀取版本號並將 dist/ 打包至 releases/
 ├── doc/                            # 中英文技術與設計文件（*.md / *.en.md）
+├── docs/                           # GitHub Pages 產品介紹官網與互動模擬器（index.html / css / js / assets）
 ├── src/
 │   ├── background.ts               # MV3 Background Service Worker（白名單跨來源抓取）
 │   ├── i18n/                       # 8 國介面翻譯字典、語言偵測與 24 種多語貨幣名稱
