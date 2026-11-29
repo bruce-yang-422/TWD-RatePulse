@@ -115,8 +115,9 @@ twd_rate_pulse/
 │   ├── _locales/                   # Chrome 原生 8 語系擴充功能名稱與簡介
 │   └── icons/                      # 品牌向量 Logo (icon.svg) 與 16/32/48/128px PNG
 ├── scripts/zip-release.js          # 自動讀取版本號並將 dist/ 打包至 releases/
-├── doc/                            # 中英文技術與設計文件（*.md / *.en.md）
-├── docs/                           # GitHub Pages 產品介紹官網與互動模擬器（index.html / css / js / assets）
+├── docs/                           # 中英文技術與設計文件（*.md / *.en.md）
+├── website/                        # GitHub Pages 產品介紹官網與互動模擬器（index.html / css / js / assets）
+├── .github/workflows/              # GitHub Actions 自動部署 website/ 至 GitHub Pages
 ├── src/
 │   ├── background.ts               # MV3 Background Service Worker（白名單跨來源抓取）
 │   ├── i18n/                       # 8 國介面翻譯字典、語言偵測與 24 種多語貨幣名稱
@@ -181,11 +182,11 @@ npm run release
 
 ## 技術與設計文件
 
-深入瞭解本專案的產品思維、資料處理與前端實作細節，請參閱 `doc/` 目錄（提供繁體中文與英文雙語對照）：
+深入瞭解本專案的產品思維、資料處理與前端實作細節，請參閱 `docs/` 目錄（提供繁體中文與英文雙語對照）：
 
-- **[產品設計思維與台灣民眾換匯邏輯](./doc/design-thinking.md)** — 多源架構思維、8 國語系與中性基準貨幣、匯率時機解讀文案設計、三級 24 幣別分層、四大生活場景防呆與 6 大跨境費率快選。
-- **[系統架構、多源 API 解析與快取設計](./doc/architecture.md)** — MV3 Background Service Worker 跨來源代理、台銀 CSV＋`open.er-api.com` 合併、央行 `USD/XXX` 報價方向校正、Chrome `_locales` 與分層快取策略。
-- **[前端互動狀態機、原生 Canvas 圖表與建置打包解析](./doc/ui-and-canvas.md)** — 多幣別聯動狀態機、三級多語搜尋、千分位格式化、Retina Canvas 繪圖、28px 時機解讀卡片運算與純 Node ZIP 打包。
+- **[產品設計思維與台灣民眾換匯邏輯](./docs/design-thinking.md)** — 多源架構思維、8 國語系與中性基準貨幣、匯率時機解讀文案設計、三級 24 幣別分層、四大生活場景防呆與 6 大跨境費率快選。
+- **[系統架構、多源 API 解析與快取設計](./docs/architecture.md)** — MV3 Background Service Worker 跨來源代理、台銀 CSV＋`open.er-api.com` 合併、央行 `USD/XXX` 報價方向校正、Chrome `_locales` 與分層快取策略。
+- **[前端互動狀態機、原生 Canvas 圖表與建置打包解析](./docs/ui-and-canvas.md)** — 多幣別聯動狀態機、三級多語搜尋、千分位格式化、Retina Canvas 繪圖、28px 時機解讀卡片運算與純 Node ZIP 打包。
 
 ---
 

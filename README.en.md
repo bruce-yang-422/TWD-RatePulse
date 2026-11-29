@@ -115,8 +115,9 @@ twd_rate_pulse/
 │   ├── _locales/                   # Native Chrome _locales for 8 languages
 │   └── icons/                      # Vector logo (icon.svg) and 16/32/48/128px PNG icons
 ├── scripts/zip-release.js          # Packs dist/ into releases/twd-rate-pulse-v{version}.zip
-├── doc/                            # Bilingual technical & design docs (*.md / *.en.md)
-├── docs/                           # GitHub Pages product landing site & interactive demo (index.html / css / js / assets)
+├── docs/                           # Bilingual technical & design docs (*.md / *.en.md)
+├── website/                        # GitHub Pages product landing site & interactive demo (index.html / css / js / assets)
+├── .github/workflows/              # GitHub Actions workflow deploying website/ to GitHub Pages
 ├── src/
 │   ├── background.ts               # MV3 Background Service Worker (allowlisted fetch proxy)
 │   ├── i18n/                       # 8-language UI dictionary, locale detection & 24 currency names
@@ -181,11 +182,11 @@ After building, enable **Developer mode** at `chrome://extensions/` and click **
 
 ## Technical & Design Documentation
 
-For deep-dives into product decisions, API normalization, i18n, and Canvas rendering, see the `doc/` directory (available in both English and Traditional Chinese):
+For deep-dives into product decisions, API normalization, i18n, and Canvas rendering, see the `docs/` directory (available in both English and Traditional Chinese):
 
-- **[Product Design Thinking & Taiwan FX Scenarios](./doc/design-thinking.en.md)** — Multi-source rationale, 8-language & neutral base currency design, FX timing insight copy strategy, 3-tier 24-currency catalog, 4 conversion safeguards, and 2×3 fee presets.
-- **[System Architecture, Multi-Source Parsing & Caching](./doc/architecture.en.md)** — MV3 Background Service Worker proxy, Bank of Taiwan CSV + `open.er-api.com` merge, Central Bank `USD/XXX` normalization, Chrome `_locales`, and tiered caching.
-- **[Frontend State Machine, Native Canvas Chart & Packaging](./doc/ui-and-canvas.en.md)** — Multi-currency reactivity, inline `▲/▼` reordering, multilingual search, thousand-separator formatting, Retina Canvas rendering, 28px insight card math, and zero-dependency ZIP packaging.
+- **[Product Design Thinking & Taiwan FX Scenarios](./docs/design-thinking.en.md)** — Multi-source rationale, 8-language & neutral base currency design, FX timing insight copy strategy, 3-tier 24-currency catalog, 4 conversion safeguards, and 2×3 fee presets.
+- **[System Architecture, Multi-Source Parsing & Caching](./docs/architecture.en.md)** — MV3 Background Service Worker proxy, Bank of Taiwan CSV + `open.er-api.com` merge, Central Bank `USD/XXX` normalization, Chrome `_locales`, and tiered caching.
+- **[Frontend State Machine, Native Canvas Chart & Packaging](./docs/ui-and-canvas.en.md)** — Multi-currency reactivity, inline `▲/▼` reordering, multilingual search, thousand-separator formatting, Retina Canvas rendering, 28px insight card math, and zero-dependency ZIP packaging.
 
 ---
 
