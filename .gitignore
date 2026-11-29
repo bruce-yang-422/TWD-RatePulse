@@ -1,6 +1,7 @@
 node_modules
 dist
-releases
+releases/*
+!releases/*.md
 .DS_Store
 *.local
 components.d.ts
