@@ -2,6 +2,9 @@
   <img src="./public/icons/icon.svg" alt="台幣匯率通｜TWD RatePulse Logo" width="84" height="84" />
   <h1>台幣匯率通｜TWD RatePulse</h1>
   <p>
+    <strong>繁體中文</strong> | <a href="./README.en.md">English</a>
+  </p>
+  <p>
     專為台灣日常消費與長期分批換匯設計的多源即時匯率 Chrome 擴充功能。<br />
     結合 <strong>台灣銀行盤中即期／現金牌告</strong>、<strong>延伸 24 種三級貨幣</strong> 與 <strong>中央銀行最長 5 年歷史走勢</strong>，點開工具列一秒完成換算。
   </p>
