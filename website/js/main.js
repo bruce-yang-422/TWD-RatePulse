@@ -852,6 +852,7 @@
     }
 
     renderSimulator();
+    renderInsightShowcase(pageLang);
   }
 
   function renderInsightShowcase(localeCode) {
