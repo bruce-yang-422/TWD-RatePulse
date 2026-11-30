@@ -134,26 +134,32 @@ select {
   align-items: center;
   background: var(--bg-muted);
   border-radius: 999px;
-  padding: 3px;
+  padding: 0;
   border: 1px solid var(--border);
 }
 
-.lang-switch button {
+.lang-switch select {
   border: none;
   background: transparent;
   color: var(--text-secondary);
   font-size: 12.5px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 7px 30px 7px 11px;
   border-radius: 999px;
   cursor: pointer;
-  transition: all 0.18s ease;
+  color: var(--primary-dark);
 }
 
-.lang-switch button.active {
-  background: var(--bg);
-  color: var(--primary-dark);
-  box-shadow: var(--shadow-sm);
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* Buttons */

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 260" fill="none">
+  <defs>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eff6ff" />
+      <stop offset="100%" stop-color="#f8fafc" />
+    </linearGradient>
+    <linearGradient id="coreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e40af" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6" />
+    </marker>
+  </defs>
+
+  <!-- Left column: 3 Public Sources -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft JhengHei', sans-serif">
+    <rect x="16" y="18" width="236" height="62" rx="12" fill="url(#cardGrad)" stroke="#bfdbfe" stroke-width="1.5" />
+    <circle cx="42" cy="49" r="14" fill="#dbeafe" />
+    <text x="42" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">BOT</text>
+    <text x="66" y="44" font-size="13" font-weight="700" fill="#0f172a">臺灣銀行 CSV</text>
+    <text x="66" y="62" font-size="11" fill="#64748b">19 種核心即期與現金牌告（5 分鐘）</text>
+
+    <rect x="16" y="99" width="236" height="62" rx="12" fill="url(#cardGrad)" stroke="#c7d2fe" stroke-width="1.5" />
+    <circle cx="42" cy="130" r="14" fill="#e0e7ff" />
+    <text x="42" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="#4338ca">FX</text>
+    <text x="66" y="125" font-size="13" font-weight="700" fill="#0f172a">open.er-api.com</text>
+    <text x="66" y="143" font-size="11" fill="#64748b">MOP · INR · NOK · DKK 參考匯率</text>
+
+    <rect x="16" y="180" width="236" height="62" rx="12" fill="url(#cardGrad)" stroke="#a7f3d0" stroke-width="1.5" />
+    <circle cx="42" cy="211" r="14" fill="#d1fae5" />
+    <text x="42" y="216" text-anchor="middle" font-size="12" font-weight="700" fill="#047857">CBC</text>
+    <text x="66" y="206" font-size="13" font-weight="700" fill="#0f172a">中央銀行（BP01D01）</text>
+    <text x="66" y="224" font-size="11" fill="#64748b">5 年銀行間每日歷史（6 小時）</text>
+
+    <!-- Connector curves -->
+    <path d="M 252 49 C 295 49, 295 112, 336 112" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrowBlue)" />
+    <path d="M 252 130 L 336 130" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrowBlue)" />
+    <path d="M 252 211 C 295 211, 295 148, 336 148" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+    <!-- Middle: MV3 Background Service Worker -->
+    <rect x="342" y="54" width="214" height="152" rx="16" fill="url(#coreGrad)" />
+    <text x="449" y="88" text-anchor="middle" font-size="12" font-weight="600" fill="#bfdbfe">CHROME MANIFEST V3</text>
+    <text x="449" y="114" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Service Worker 代理</text>
+    <rect x="364" y="128" width="170" height="24" rx="12" fill="#1e3a8a" fill-opacity="0.55" />
+    <text x="449" y="144" text-anchor="middle" font-size="11" fill="#dbeafe">HTTPS 白名單 · 不使用 Cookie</text>
+    <rect x="364" y="160" width="170" height="24" rx="12" fill="#1e3a8a" fill-opacity="0.55" />
+    <text x="449" y="176" text-anchor="middle" font-size="11" fill="#dbeafe">chrome.storage.local 快取</text>
+
+    <!-- Connector to UI -->
+    <path d="M 556 110 C 594 110, 594 74, 632 74" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrowBlue)" />
+    <path d="M 556 150 C 594 150, 594 186, 632 186" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+    <!-- Right: Extension UI -->
+    <rect x="638" y="32" width="226" height="84" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+    <text x="656" y="58" font-size="13.5" font-weight="700" fill="#0f172a">360px 彈出式換算器</text>
+    <text x="656" y="78" font-size="11.5" fill="#475569">1–5 種目標貨幣 · 2×3 手續費</text>
+    <text x="656" y="96" font-size="11.5" fill="#2563eb">Retina Canvas ＋ 匯率時機解讀</text>
+
+    <rect x="638" y="144" width="226" height="84" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+    <text x="656" y="170" font-size="13.5" font-weight="700" fill="#0f172a">設定頁面（8 種語言）</text>
+    <text x="656" y="190" font-size="11.5" fill="#475569">基準貨幣 · 24 種三級貨幣</text>
+    <text x="656" y="208" font-size="11.5" fill="#059669">零追蹤 · 本機即時同步</text>
+  </g>
+</svg>
