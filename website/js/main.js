@@ -1390,6 +1390,20 @@
 
     const languageSelect = document.getElementById('pageLanguageSelect');
     if (languageSelect) languageSelect.value = pageLang;
+    const languageLabel = document.getElementById('pageLanguageLabel');
+    if (languageLabel) {
+      const labels = {
+        'zh-TW': '選擇網站語言',
+        en: 'Website language',
+        id: 'Bahasa situs',
+        vi: 'Ngôn ngữ trang web',
+        th: 'ภาษาของเว็บไซต์',
+        ja: 'サイトの表示言語',
+        ko: '웹사이트 언어',
+        'zh-CN': '选择网站语言',
+      };
+      languageLabel.textContent = labels[pageLang];
+    }
     const sourceImage = document.getElementById('sourcesFlowImage');
     if (sourceImage) sourceImage.src = './assets/svg/sources-flow.' + pageLang + '.svg';
 

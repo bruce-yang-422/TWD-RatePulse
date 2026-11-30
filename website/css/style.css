@@ -124,30 +124,66 @@ select {
 }
 
 .nav-actions {
+  --nav-control-height: 40px;
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
 .lang-switch {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  background: var(--bg-muted);
-  border-radius: 999px;
-  padding: 0;
-  border: 1px solid var(--border);
+  color: var(--primary-dark);
 }
 
 .lang-switch select {
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 12.5px;
+  appearance: none;
+  field-sizing: content;
+  min-width: 7rem;
+  height: var(--nav-control-height);
+  border: 1px solid var(--primary-border);
+  background: var(--bg);
+  color: inherit;
+  font-size: 13px;
   font-weight: 600;
-  padding: 7px 30px 7px 11px;
-  border-radius: 999px;
+  padding-inline: 32px 28px;
+  border-radius: 10px;
   cursor: pointer;
-  color: var(--primary-dark);
+}
+
+.lang-switch select:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.lang-switch select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.lang-switch-icon,
+.lang-switch-chevron {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.lang-switch-icon {
+  inset-inline-start: 10px;
+  width: 16px;
+  height: 16px;
+}
+
+.lang-switch-chevron {
+  inset-inline-end: 9px;
+  width: 14px;
+  height: 14px;
+}
+
+.nav-download-btn {
+  min-height: var(--nav-control-height);
+  white-space: nowrap;
 }
 
 .sr-only {
@@ -1232,6 +1268,20 @@ select {
 }
 
 @media (max-width: 640px) {
+  .nav-inner {
+    gap: 8px;
+  }
+
+  .brand-link {
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  .brand-link img {
+    flex-shrink: 0;
+  }
+
   .container {
     padding: 0 16px;
   }
